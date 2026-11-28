@@ -2,13 +2,15 @@
 
 import { useAnchorWallet, useConnection } from "@solana/wallet-adapter-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { MyActivity } from "@/components/MyActivity";
+import { HowItWorks, Welcome } from "@/components/Welcome";
+import { recordActivity } from "@/lib/activity";
 import { DecisionBadge, FactorBars, scoreColor } from "@/components/Score";
 import { Card, Notice, PageTitle, Stat, buttonClass, inputClass } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { DEMO_MODE, explorerAddress, explorerTx } from "@/lib/config";
-import { callFunction, db, listStores, recentSales, type SaleRow, type StoreRow } from "@/lib/data";
+import { callFunction, db, recentSales, type SaleRow, type StoreRow } from "@/lib/data";
 import { pen, shortKey, sol, symbolic, timeAgo, fromUnits, toUnits } from "@/lib/format";
 import { drawAdvance, fetchAdvance } from "@/lib/program";
 import { signHint, useTxRunner } from "@/lib/useTx";
@@ -27,10 +29,9 @@ export default function StoreView() {
   const { connection } = useConnection();
   const wallet = useAnchorWallet();
   const toast = useToast();
-  const router = useRouter();
-  const params = useSearchParams();
-
-  const [stores, setStores] = useState<StoreRow[]>([]);
+  const [store, setStore] = useState<StoreRow | null>(null);
+  const [storeLoaded, setStoreLoaded] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [adv, setAdv] = useState<AdvanceData | null>(null);
   const [sales, setSales] = useState<SaleRow[]>([]);
   const [freshSale, setFreshSale] = useState<number | null>(null);
@@ -45,48 +46,41 @@ export default function StoreView() {
   const { busy: drawTx, elapsed: drawElapsed, run: runTx } = useTxRunner(toast);
   const drawBusy = drawTx !== null;
 
-  // Tienda seleccionada: ?store=, o la de la wallet conectada, o la primera aprobada.
-  // Con wallet conectada: solo su propia tienda. Sin wallet: vista publica de solo lectura con selector.
-  const myStore = useMemo(
-    () => (wallet ? stores.find((s) => s.merchant_pubkey === wallet.publicKey.toBase58()) ?? null : null),
-    [stores, wallet],
-  );
-  const store = useMemo(() => {
-    if (wallet) return myStore;
-    const byParam = stores.find((s) => s.id === params.get("store"));
-    return byParam || stores.find((s) => s.decision !== "rejected") || null;
-  }, [stores, params, wallet, myStore]);
+  // Solo la tienda de la wallet conectada (nunca se piden las demas tiendas).
   const isOwner = Boolean(wallet && store && wallet.publicKey.toBase58() === store.merchant_pubkey);
   // Solo las tiendas reales retiran; las mockup solo muestran su linea.
   const canDraw = isOwner && !store?.is_mock;
 
-  // Tiendas (con su puntaje) + Realtime de cambios.
+  // La tienda de esta wallet + Realtime de sus cambios (puntaje, decision).
+  const walletKey = wallet?.publicKey.toBase58();
   useEffect(() => {
-    if (DEMO_MODE) return;
+    if (DEMO_MODE || !walletKey) return;
     let alive = true;
-    listStores()
-      .then((s) => alive && setStores(s))
-      .catch((e) => alive && setError(e.message));
+    db()
+      .from("stores")
+      .select("*")
+      .eq("merchant_pubkey", walletKey)
+      .neq("decision", "archived")
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error) setError(error.message);
+        setStore((data as StoreRow) ?? null);
+        setStoreLoaded(true);
+      });
     const ch = db()
-      .channel("stores-tienda")
-      .on("postgres_changes", { event: "*", schema: "public", table: "stores" }, (msg) => {
+      .channel(`store-${walletKey}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "stores", filter: `merchant_pubkey=eq.${walletKey}` }, (msg) => {
         const row = msg.new as StoreRow;
         if (!row?.id) return;
-        setStores((prev) => {
-          const i = prev.findIndex((s) => s.id === row.id);
-          if (row.decision === "archived") return prev.filter((s) => s.id !== row.id);
-          if (i === -1) return [...prev, row];
-          const next = [...prev];
-          next[i] = row;
-          return next;
-        });
+        setStore(row.decision === "archived" ? null : row);
       })
       .subscribe();
     return () => {
       alive = false;
       db().removeChannel(ch);
     };
-  }, []);
+  }, [walletKey]);
 
   // Linea en la cadena.
   const loadLine = useCallback(async () => {
@@ -184,6 +178,8 @@ export default function StoreView() {
       const units = toUnits(Number(drawAmount));
       const sig = await drawAdvance(connection, wallet, units);
       toast(`Retiraste ${sol(Number(units))} a tu wallet.`, { signature: sig });
+      await recordActivity(sig);
+      setRefreshKey((k) => k + 1);
       await loadLine();
     });
   }
@@ -204,51 +200,49 @@ export default function StoreView() {
   const limitPct = adv ? (adv.creditLimit / adv.maxCreditLimit) * 100 : 0;
   const drawUnits = Number(drawAmount) > 0 ? toUnits(Number(drawAmount)) : BigInt(0);
 
+  // ---------- Sin wallet: solo bienvenida ----------
+  if (!wallet) {
+    return (
+      <>
+        <PageTitle title="Tu tienda" subtitle="Una línea de crédito en SOL que crece con tus ventas verificadas y se paga sola." />
+        <div className="space-y-6">
+          <Welcome role="tienda" />
+          <HowItWorks role="tienda" />
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <PageTitle
-          title={store ? store.name : "Tienda"}
-          subtitle="Tu línea sube con cada venta verificada y se paga sola con un porcentaje de cada venta."
-        />
-        <div className="flex items-center gap-2">
-          {!wallet && (
-          <>
-          <label htmlFor="tienda" className="sr-only">Tienda</label>
-          <select
-            id="tienda"
-            className={inputClass + " w-56"}
-            value={store?.id ?? ""}
-            onChange={(e) => router.replace(`/tienda?store=${e.target.value}`)}
-          >
-            {stores.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}{s.is_mock ? " (mockup)" : ""}
-              </option>
-            ))}
-          </select>
-          </>
-          )}
-          <Link href="/tienda/alta" className="whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50">
-            + Alta
-          </Link>
-        </div>
-      </div>
+      <PageTitle
+        title={store ? store.name : "Tu tienda"}
+        subtitle="Tu línea sube con cada venta verificada y se paga sola con un porcentaje de cada venta."
+      />
 
       {error && <div className="mb-6"><Notice kind="error">{error}</Notice></div>}
-      {!store && wallet && stores.length > 0 && (
-        <Notice>
-          Tu wallet ({shortKey(wallet.publicKey.toBase58())}) todavía no tiene una tienda en el fondo.{" "}
-          <Link className="font-medium underline" href="/tienda/alta">Dala de alta aquí</Link>. Para ver las tiendas de ejemplo, desconecta tu wallet.
-        </Notice>
-      )}
-      {!store && (!wallet || stores.length === 0) && (
-        <Notice>No hay tiendas todavía. <Link className="underline" href="/tienda/alta">Da de alta la primera</Link>.</Notice>
-      )}
-      {store && !wallet && (
-        <div className="mb-6">
-          <Notice>Vista pública de solo lectura. Conecta tu wallet para ver y operar tu propia tienda.</Notice>
+      {storeLoaded && !store && (
+        <div className="space-y-6">
+          <Notice>
+            Tu wallet ({shortKey(wallet.publicKey.toBase58())}) todavía no tiene una tienda.{" "}
+            <Link className="font-medium underline" href="/tienda/alta">Dala de alta aquí</Link>: analizamos 90 días de ventas y, si apruebas, abrimos tu línea en Solana.
+          </Notice>
+          <HowItWorks role="tienda" />
         </div>
+      )}
+      {!storeLoaded && <p className="text-sm text-slate-500">Buscando tu tienda…</p>}
+
+      {store && adv && (
+        <section className="mb-6 rounded-2xl border border-teal-200 bg-teal-50 p-5">
+          <p className="text-sm text-teal-900">Tu resumen</p>
+          <p className="mt-1 text-lg text-slate-900 sm:text-xl">
+            Recibiste <b>{sol(adv.principal)}</b> · pagaste <b>{sol(adv.repaid)}</b> · debes <b>{sol(owed)}</b> · puedes retirar{" "}
+            <b className="text-emerald-700">{sol(avail)}</b>
+          </p>
+          <p className="mt-1 text-xs text-teal-900/80">
+            “Debes” incluye la comisión del 5 % de cada retiro. Cada venta verificada descuenta el {adv.retentionBps / 100}% de su monto de tu deuda.
+          </p>
+        </section>
       )}
 
       {store && (
@@ -269,6 +263,7 @@ export default function StoreView() {
                   {sol(avail)}
                 </p>
                 <p className="text-xs text-slate-500">{symbolic(fromUnits(avail))} (tasa simbólica: 1 SOL = US$ 500)</p>
+                <p className="mt-1 text-xs text-slate-500">Es tu cupo menos lo que debes. Lo que retiras llega como SOL a tu wallet.</p>
                 <div className="mt-5">
                   <div className="flex justify-between text-sm text-slate-600">
                     <span>Cupo: <b className="text-slate-900">{sol(adv.creditLimit)}</b></span>
@@ -319,7 +314,9 @@ export default function StoreView() {
             <p key={store.updated_at} className={`pulse-up mt-1 text-4xl font-semibold tabular-nums ${scoreColor(store.risk_score)}`}>
               {store.risk_score?.toFixed(1) ?? "—"}
             </p>
-            <p className="mb-4 text-xs text-slate-500">Se recalcula con cada venta, reembolso o contracargo.</p>
+            <p className="mb-4 text-xs text-slate-500">
+              De 0 a 100: mide qué tan sanas son tus ventas. Sube con más ventas estables y baja con reembolsos y contracargos.
+            </p>
             <FactorBars factors={store.factors} />
           </Card>
 
@@ -379,6 +376,7 @@ export default function StoreView() {
 
           <Card className="lg:col-span-3 overflow-hidden p-0">
             <div className="border-b border-slate-200 px-5 py-3 text-sm font-semibold text-slate-900">Historial reciente</div>
+            <p className="px-5 pt-2 text-xs text-slate-500">Tus ventas (simuladas). Las aprobadas tienen un recibo en Solana.</p>
             <ul className="divide-y divide-slate-100 text-sm">
               {sales.length === 0 && <li className="px-5 py-4 text-slate-500">Sin ventas todavía.</li>}
               {sales.map((s) => (
@@ -397,6 +395,13 @@ export default function StoreView() {
               ))}
             </ul>
           </Card>
+
+          <div className="lg:col-span-3">
+            <MyActivity wallet={wallet.publicKey.toBase58()} kinds={["draw"]} refreshKey={refreshKey} />
+          </div>
+          <div className="lg:col-span-3">
+            <HowItWorks role="tienda" />
+          </div>
         </div>
       )}
     </>

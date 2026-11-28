@@ -15,7 +15,7 @@ const LINKS = [
   { href: "/inversor", label: "Inversor" },
   { href: "/tienda", label: "Tienda" },
   { href: "/tienda/alta", label: "Alta" },
-  { href: "/pagos", label: "Pagos" },
+  { href: "/demo", label: "Demo" },
 ];
 
 export default function Nav() {

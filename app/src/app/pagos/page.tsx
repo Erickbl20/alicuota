@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import PaymentsView from "./PaymentsView";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Pagos · Alícuota" };
-
+// El feed publico de pagos se retiro: cada usuario ve solo su actividad. Para el pitch, /demo.
 export default function Page() {
-  return <PaymentsView />;
+  redirect("/demo");
 }

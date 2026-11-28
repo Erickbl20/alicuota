@@ -2,15 +2,17 @@
 
 import { useAnchorWallet, useConnection } from "@solana/wallet-adapter-react";
 import { useCallback, useEffect, useState } from "react";
-import { Card, Notice, PageTitle, Stat, buttonClass, inputClass } from "@/components/ui";
+import { MyActivity } from "@/components/MyActivity";
 import { useToast } from "@/components/Toast";
+import { Card, Notice, PageTitle, Stat, buttonClass, inputClass } from "@/components/ui";
+import { HowItWorks, Welcome } from "@/components/Welcome";
+import { investorTotals, recordActivity, type ActivityRow } from "@/lib/activity";
 import { DEMO_MODE, FAUCET_URL, USD_PER_SOL, explorerAddress } from "@/lib/config";
 import { fromUnits, sol, symbolic, toUnits } from "@/lib/format";
 import { mockPool } from "@/lib/mock";
 import { depositShares, fetchPool, sharesBalance, solBalance, withdrawShares } from "@/lib/program";
-import { signHint, useTxRunner } from "@/lib/useTx";
 import { sharePrice, type PoolData } from "@/lib/types";
-import InvestorStores from "./InvestorStores";
+import { signHint, useTxRunner } from "@/lib/useTx";
 
 /** SOL que dejamos en la wallet para comisiones y la renta temporal de wSOL. */
 const FEE_RESERVE = 10_000_000; // 0,01 SOL
@@ -24,6 +26,39 @@ function Symbolic({ solAmount }: { solAmount: number }) {
   return <p className="text-xs text-slate-500">{symbolic(solAmount)} (simbólico)</p>;
 }
 
+/** Totales publicos del fondo, con una linea de ayuda por tarjeta. */
+function PoolStats({ pool }: { pool: PoolData | null }) {
+  const pricePerShareSol = pool ? (sharePrice(pool) * 1e6) / 1e9 : 0.001;
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Stat
+        label="Valor del fondo"
+        value={pool ? sol(pool.nav) : "—"}
+        hint="Todo lo que tiene el fondo: el SOL disponible más lo que las tiendas deben."
+      />
+      <Stat
+        label="Disponible para retiros"
+        value={pool ? sol(pool.vaultBalance) : "—"}
+        hint="SOL que está en el fondo ahora mismo; de aquí salen los retiros de inversores y tiendas."
+      />
+      <Stat
+        label="Prestado a tiendas"
+        value={pool ? sol(Math.max(0, pool.totalDeployed - pool.totalCollected)) : "—"}
+        hint="Lo que las tiendas aún deben (capital + comisión). Vuelve con cada venta."
+      />
+      <Stat
+        label="Valor de 1 participación"
+        value={pool ? `${pricePerShareSol.toLocaleString("es-PE", { minimumFractionDigits: 6, maximumFractionDigits: 6 })} SOL` : "—"}
+        hint={
+          pool && pricePerShareSol > 0.001
+            ? `Empezó en 0,001 SOL; subió ${((pricePerShareSol / 0.001 - 1) * 100).toFixed(2)}% por las comisiones.`
+            : "Empezó en 0,001 SOL y sube con cada comisión que cobra el fondo."
+        }
+      />
+    </div>
+  );
+}
+
 export default function InvestorView() {
   const { connection } = useConnection();
   const wallet = useAnchorWallet();
@@ -32,8 +67,10 @@ export default function InvestorView() {
   const [balance, setBalance] = useState<number | null>(null);
   const [shares, setShares] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [amount, setAmount] = useState("1");
+  const [amount, setAmount] = useState("0.5");
   const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [activity, setActivity] = useState<ActivityRow[]>([]);
+  const [refreshKey, setRefreshKey] = useState(0);
   const { busy, elapsed, run } = useTxRunner(toast);
 
   const load = useCallback(async () => {
@@ -45,10 +82,7 @@ export default function InvestorView() {
       setError(e instanceof Error ? e.message : "No se pudo leer el fondo");
     }
     if (wallet) {
-      const [b, s] = await Promise.all([
-        solBalance(connection, wallet.publicKey),
-        sharesBalance(connection, wallet.publicKey),
-      ]);
+      const [b, s] = await Promise.all([solBalance(connection, wallet.publicKey), sharesBalance(connection, wallet.publicKey)]);
       setBalance(b);
       setShares(s);
     }
@@ -63,13 +97,13 @@ export default function InvestorView() {
     };
   }, [load]);
 
-  // Precio en lamports por unidad base de participacion; 1 participacion = 1e6 unidades (como en Phantom).
-  const price = pool ? sharePrice(pool) : 0.001;
-  const pricePerShareSol = (price * 1e6) / 1e9;
-  const positionValue = Math.floor(shares * price); // lamports
+  const price = pool ? sharePrice(pool) : 0.001; // lamports por unidad base de participacion
+  const positionValue = Math.floor(shares * price);
   const liquidity = pool?.vaultBalance ?? 0;
   const maxWithdraw = Math.min(positionValue, liquidity);
   const sharesReady = Boolean(pool && pool.shareSupply > 0);
+  const { deposited, withdrawn } = investorTotals(activity);
+  const gain = positionValue + withdrawn - deposited;
 
   const depositValue = Number(amount);
   const depositLamports = toLamports(depositValue);
@@ -77,14 +111,20 @@ export default function InvestorView() {
   const insufficient = balance !== null && depositLamports > spendable;
   const withdrawValue = Number(withdrawAmount);
 
+  /** Tras una transaccion: guarda el movimiento verificado y refresca todo. */
+  async function afterTx(signature: string) {
+    await recordActivity(signature);
+    setRefreshKey((k) => k + 1);
+    await load();
+  }
+
   const onDeposit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!depositLamports) return;
+    if (!depositLamports || !wallet) return;
     run("deposit", async () => {
-      if (!wallet) throw new Error("Conecta tu wallet");
       const sig = await depositShares(connection, wallet, toUnits(depositValue));
       toast(`Invertiste ${sol(depositLamports)} en el fondo.`, { signature: sig });
-      await load();
+      await afterTx(sig);
     });
   };
 
@@ -97,70 +137,87 @@ export default function InvestorView() {
       const sig = await withdrawShares(connection, wallet, BigInt(burn));
       toast(`Retiraste ≈ ${sol(Math.floor(burn * price))} a tu wallet.`, { signature: sig });
       setWithdrawAmount("");
-      await load();
+      await afterTx(sig);
     });
 
-  return (
+  const header = (
     <>
       <PageTitle
         title="Fondo de inversores"
-        subtitle="Inviertes SOL en un fondo común que presta a tiendas con ventas verificadas. Cada venta devuelve capital y comisiones, y tu participación sube de valor."
+        subtitle="Inviertes SOL en un fondo común que presta a tiendas con ventas verificadas. Las comisiones que pagan las tiendas hacen crecer tu inversión."
       />
       <p className="-mt-4 mb-6 text-xs text-slate-500">
         Tasa simbólica de la demo: 1 SOL = US$ {USD_PER_SOL} · S/ 3,75 por dólar. El SOL de devnet no tiene valor real.
       </p>
-
       {error && <div className="mb-6"><Notice kind="error">{error}</Notice></div>}
+    </>
+  );
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Valor del fondo" value={pool ? sol(pool.nav) : "—"} hint={pool ? `${symbolic(fromUnits(pool.nav))} (simbólico)` : undefined} />
-        <Stat label="Liquidez disponible" value={pool ? sol(pool.vaultBalance) : "—"} hint="Lo que se puede retirar hoy" />
-        <Stat
-          label="Por cobrar a tiendas"
-          value={pool ? sol(Math.max(0, pool.totalDeployed - pool.totalCollected)) : "—"}
-          hint={pool ? `Colocado ${sol(pool.totalDeployed)} (capital + comisión) · cobrado ${sol(pool.totalCollected)}` : undefined}
-        />
-        <Stat
-          label="Valor por participación"
-          value={pool ? `${pricePerShareSol.toLocaleString("es-PE", { minimumFractionDigits: 6, maximumFractionDigits: 6 })} SOL` : "—"}
-          hint={pool && pricePerShareSol > 0.001 ? `+${((pricePerShareSol / 0.001 - 1) * 100).toFixed(3)}% desde 0,001` : "Empezó en 0,001 SOL"}
-        />
-      </div>
+  // ---------- Sin wallet: solo totales del fondo + bienvenida ----------
+  if (!wallet) {
+    return (
+      <>
+        {header}
+        <PoolStats pool={pool} />
+        <div className="mt-6 space-y-6">
+          <Welcome role="inversor" />
+          <HowItWorks role="inversor" />
+        </div>
+      </>
+    );
+  }
 
-      {!DEMO_MODE && pool && !sharesReady && (
+  // ---------- Con wallet: solo la posicion de esta wallet ----------
+  return (
+    <>
+      {header}
+
+      <section className="mb-6 rounded-2xl border border-teal-200 bg-teal-50 p-5">
+        <p className="text-sm text-teal-900">Tu resumen</p>
+        <p className="mt-1 text-lg text-slate-900 sm:text-xl">
+          Invertiste <b>{sol(deposited)}</b>
+          {withdrawn > 0 && (
+            <>
+              {" "}· retiraste <b>{sol(withdrawn)}</b>
+            </>
+          )}{" "}
+          · hoy vale <b>{sol(positionValue)}</b> · {gain >= 0 ? "ganaste" : "variación"}{" "}
+          <b className={gain >= 0 ? "text-emerald-700" : "text-red-700"}>
+            {gain >= 0 ? "+" : "−"}
+            {sol(Math.abs(gain))}
+          </b>
+        </p>
+        <p className="mt-1 text-xs text-teal-900/80">
+          “Hoy vale” es lo que te corresponde si retiras todo; “ganaste” = hoy vale + lo que ya retiraste − lo que invertiste.
+        </p>
+      </section>
+
+      <PoolStats pool={pool} />
+
+      {pool && !sharesReady && (
         <div className="mt-4"><Notice kind="warn">El token de participación del fondo aún no está activo.</Notice></div>
       )}
 
       <div className="mt-6 grid gap-6 md:grid-cols-3">
         <Card>
-          <h2 className="font-semibold text-slate-900">Tu inversión</h2>
-          {!wallet ? (
-            <p className="mt-2 text-sm text-slate-600">Conecta tu wallet (Phantom en devnet) para invertir.</p>
-          ) : (
-            <>
-              <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900">{sol(positionValue)}</p>
-              <Symbolic solAmount={fromUnits(positionValue)} />
-              <p className="mt-2 text-xs text-slate-500">
-                {(shares / 1e6).toLocaleString("es-PE", { maximumFractionDigits: 3 })} participaciones (en Phantom aparece como “Token desconocido” con el mint Doj2…: es tu comprobante del fondo; 1 000 por SOL al inicio)
-              </p>
-              <p className="mt-3 text-sm text-slate-600">
-                SOL en tu wallet: <b>{balance === null ? "—" : sol(balance)}</b>
-              </p>
-              <a
-                href={FAUCET_URL}
-                target="_blank"
-                rel="noreferrer"
-                className={buttonClass + " mt-3 w-full bg-slate-800 hover:bg-slate-900"}
-              >
-                Conseguir SOL de devnet ↗
-              </a>
-              <p className="mt-1 text-xs text-slate-500">faucet.solana.com → red Devnet → pega tu dirección.</p>
-            </>
-          )}
+          <h2 className="font-semibold text-slate-900">Tu inversión hoy</h2>
+          <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900">{sol(positionValue)}</p>
+          <Symbolic solAmount={fromUnits(positionValue)} />
+          <p className="mt-2 text-xs text-slate-500">
+            Tienes {(shares / 1e6).toLocaleString("es-PE", { maximumFractionDigits: 3 })} participaciones. En Phantom aparecen como
+            “Token desconocido” (mint Doj2…): es tu comprobante del fondo.
+          </p>
+          <p className="mt-3 text-sm text-slate-600">
+            SOL en tu wallet: <b>{balance === null ? "—" : sol(balance)}</b>
+          </p>
+          <a href={FAUCET_URL} target="_blank" rel="noreferrer" className={buttonClass + " mt-3 w-full bg-slate-800 hover:bg-slate-900"}>
+            Conseguir SOL de devnet ↗
+          </a>
         </Card>
 
         <Card>
           <h2 className="font-semibold text-slate-900">Invertir</h2>
+          <p className="mt-1 text-xs text-slate-500">Tu SOL entra al fondo y recibes participaciones al valor de hoy.</p>
           <form onSubmit={onDeposit} className="mt-3 space-y-2">
             <label className="block text-sm text-slate-700" htmlFor="monto">Monto en SOL</label>
             <input id="monto" className={inputClass} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -170,27 +227,24 @@ export default function InvestorView() {
                 Recibes ≈ {(depositLamports / price / 1e6).toLocaleString("es-PE", { maximumFractionDigits: 3 })} participaciones
               </p>
             )}
-            {wallet && balance !== null && balance < FEE_RESERVE && (
+            {balance !== null && balance < FEE_RESERVE && (
               <Notice kind="warn">No tienes SOL de devnet: consíguelo en faucet.solana.com.</Notice>
             )}
             {insufficient && balance !== null && balance >= FEE_RESERVE && (
               <Notice kind="warn">Supera tu saldo (dejamos 0,01 SOL para comisiones).</Notice>
             )}
-            <button className={buttonClass + " w-full"} disabled={busy !== null || !depositLamports || insufficient || !wallet || !sharesReady}>
-              {busy === "deposit" ? "Firmando…" : !wallet ? "Conecta tu wallet" : "Invertir"}
+            <button className={buttonClass + " w-full"} disabled={busy !== null || !depositLamports || insufficient || !sharesReady}>
+              {busy === "deposit" ? "Firmando…" : "Invertir"}
             </button>
             {busy === "deposit" && <p className="text-xs font-medium text-amber-800">{signHint(elapsed)}</p>}
-            <p className="text-xs text-slate-500">
-              Tu SOL se envuelve como wSOL y entra al fondo en la misma transacción.
-            </p>
           </form>
         </Card>
 
         <Card>
           <h2 className="font-semibold text-slate-900">Retirar</h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-xs text-slate-500">
             Puedes retirar hasta <b>{sol(maxWithdraw)}</b>
-            {positionValue > liquidity && " (limitado por la liquidez: el resto está prestado a tiendas y vuelve con sus ventas)"}.
+            {positionValue > liquidity ? ": el resto está prestado a tiendas y vuelve con sus ventas." : ". Llega como SOL a tu wallet."}
           </p>
           <div className="mt-3 space-y-2">
             <label className="block text-sm text-slate-700" htmlFor="retiro">Monto en SOL</label>
@@ -207,30 +261,34 @@ export default function InvestorView() {
               <button
                 className={buttonClass + " flex-1"}
                 onClick={() => onWithdraw(false)}
-                disabled={busy !== null || !wallet || !(withdrawValue > 0) || toLamports(withdrawValue) > maxWithdraw}
+                disabled={busy !== null || !(withdrawValue > 0) || toLamports(withdrawValue) > maxWithdraw}
               >
                 {busy === "withdraw" ? "Firmando…" : "Retirar"}
               </button>
               <button
                 className="rounded-xl border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
                 onClick={() => onWithdraw(true)}
-                disabled={busy !== null || !wallet || maxWithdraw <= 0}
+                disabled={busy !== null || maxWithdraw <= 0}
               >
                 Todo
               </button>
             </div>
             {busy === "withdraw" && <p className="text-xs font-medium text-amber-800">{signHint(elapsed)}</p>}
-            <p className="text-xs text-slate-500">Llega como SOL nativo a tu wallet (se desenvuelve en la misma transacción).</p>
           </div>
-          {pool && !DEMO_MODE && (
+          {pool && (
             <p className="mt-4 text-xs text-slate-500">
-              <a className="underline" href={explorerAddress(pool.address)} target="_blank" rel="noreferrer">Fondo en Explorer ↗</a>
+              <a className="underline" href={explorerAddress(pool.address)} target="_blank" rel="noreferrer">
+                Ver el fondo en Explorer ↗
+              </a>
             </p>
           )}
         </Card>
       </div>
 
-      {!DEMO_MODE && <InvestorStores />}
+      <div className="mt-6 space-y-6">
+        <MyActivity wallet={wallet.publicKey.toBase58()} kinds={["deposit", "withdraw"]} refreshKey={refreshKey} onRows={setActivity} />
+        <HowItWorks role="inversor" />
+      </div>
     </>
   );
 }

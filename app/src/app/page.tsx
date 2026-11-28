@@ -43,8 +43,8 @@ export default function Home() {
           >
             Quiero invertir
           </Link>
-          <Link href="/pagos" className="px-2 py-3 text-sm font-medium text-teal-800 hover:underline">
-            Ver pagos en vivo →
+          <Link href="/demo" className="px-2 py-3 text-sm font-medium text-teal-800 hover:underline">
+            Ver la demo →
           </Link>
         </div>
       </section>

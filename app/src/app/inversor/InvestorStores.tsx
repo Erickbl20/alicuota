@@ -10,7 +10,8 @@ import { db, fetchAllAdvances, listStores, type StoreRow } from "@/lib/data";
 import { pen, sol, timeAgo } from "@/lib/format";
 import { outstanding, type AdvanceData, type Payment } from "@/lib/types";
 
-export default function InvestorStores() {
+/** Tabla de tiendas (lineas leidas de Solana). `mockOnly` muestra solo las tiendas de ejemplo, sin feed. */
+export default function InvestorStores({ mockOnly = false }: { mockOnly?: boolean }) {
   const { connection } = useConnection();
   const [stores, setStores] = useState<StoreRow[]>([]);
   const [lines, setLines] = useState<Map<string, AdvanceData>>(new Map());
@@ -28,7 +29,9 @@ export default function InvestorStores() {
 
   useEffect(() => {
     let alive = true;
-    listStores().then((s) => alive && setStores(s)).catch((e) => alive && setError(e.message));
+    listStores()
+      .then((s) => alive && setStores(mockOnly ? s.filter((x) => x.is_mock) : s))
+      .catch((e) => alive && setError(e.message));
     db()
       .from("payments")
       .select("*")
@@ -41,7 +44,7 @@ export default function InvestorStores() {
       .channel("inversor")
       .on("postgres_changes", { event: "*", schema: "public", table: "stores" }, (msg) => {
         const row = msg.new as StoreRow;
-        if (!row?.id) return;
+        if (!row?.id || (mockOnly && !row.is_mock)) return;
         setStores((prev) => {
           if (row.decision === "archived") return prev.filter((s) => s.id !== row.id);
           const i = prev.findIndex((s) => s.id === row.id);
@@ -65,7 +68,7 @@ export default function InvestorStores() {
       alive = false;
       db().removeChannel(ch);
     };
-  }, [loadLines]);
+  }, [loadLines, mockOnly]);
 
   useEffect(() => {
     const first = setTimeout(loadLines, 0);
@@ -86,7 +89,7 @@ export default function InvestorStores() {
 
       <Card className="overflow-hidden p-0">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
-          <h2 className="font-semibold text-slate-900">Tiendas del fondo</h2>
+          <h2 className="font-semibold text-slate-900">{mockOnly ? "Tiendas de ejemplo (mockup)" : "Tiendas del fondo"}</h2>
           <Link href="/tienda/alta" className="text-sm text-teal-800 hover:underline">+ Alta de tienda</Link>
         </div>
         <div className="overflow-x-auto">
@@ -142,6 +145,7 @@ export default function InvestorStores() {
         </p>
       </Card>
 
+      {!mockOnly && (
       <Card className="overflow-hidden p-0">
         <div className="border-b border-slate-200 px-5 py-3">
           <h2 className="font-semibold text-slate-900">Ventas registradas en Solana</h2>
@@ -163,6 +167,7 @@ export default function InvestorStores() {
           ))}
         </ul>
       </Card>
+      )}
     </div>
   );
 }

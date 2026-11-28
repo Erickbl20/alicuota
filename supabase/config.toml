@@ -11,5 +11,6 @@ verify_jwt = true
 [functions.simulate-sale]
 verify_jwt = true
 
-[functions.faucet-usdc]
+
+[functions.record-activity]
 verify_jwt = true
