@@ -10,6 +10,8 @@ export const mockPool: PoolData = {
   totalCollected: 52.8 * U,
   activeAdvances: 1,
   vaultBalance: 1_652.8 * U,
+  nav: 2_005.6 * U,
+  shareSupply: 2_000 * U,
 };
 
 /** Tienda de ejemplo: cobra con Mercado Pago, puntaje 61.1. */

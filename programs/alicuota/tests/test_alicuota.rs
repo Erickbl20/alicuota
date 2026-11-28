@@ -5,7 +5,7 @@
 
 use {
     alicuota::{
-        constants::{ADVANCE_SEED, POOL_SEED, SALE_SEED, VAULT_SEED},
+        constants::{ADVANCE_SEED, POOL_SEED, SALE_SEED, SHARES_SEED, VAULT_SEED},
         state::{Advance, AdvanceStatus, Pool, SaleReceipt},
     },
     anchor_lang::{
@@ -306,6 +306,78 @@ impl Env {
         read(&self.svm, &self.advance)
     }
 
+    fn share_mint(&self) -> Pubkey {
+        Pubkey::find_program_address(&[SHARES_SEED, self.pool.as_ref()], &self.program_id).0
+    }
+
+    fn ata_of(owner: &Pubkey, mint: &Pubkey) -> Pubkey {
+        Pubkey::find_program_address(
+            &[owner.as_ref(), TOKEN_ID.as_ref(), mint.as_ref()],
+            &anchor_spl::associated_token::ID,
+        )
+        .0
+    }
+
+    fn init_share_mint(&mut self) -> Result<(), FailedTransactionMetadata> {
+        let share_mint = self.share_mint();
+        let ix = Instruction::new_with_bytes(
+            self.program_id,
+            &alicuota::instruction::InitShareMint {}.data(),
+            alicuota::accounts::InitShareMint {
+                admin: self.admin.pubkey(),
+                pool: self.pool,
+                vault: self.vault,
+                share_mint,
+                admin_shares: Self::ata_of(&self.admin.pubkey(), &share_mint),
+                token_program: TOKEN_ID,
+                associated_token_program: anchor_spl::associated_token::ID,
+                system_program: system_program::ID,
+            }
+            .to_account_metas(None),
+        );
+        send(&mut self.svm, &[ix], &self.admin, &[&self.admin])
+    }
+
+    /// Crea la cuenta de participaciones del inversor (lo hace el cliente antes de depositar).
+    fn investor_shares(&mut self) -> Pubkey {
+        let investor = self.investor.insecure_clone();
+        let mint = self.share_mint();
+        litesvm_token::CreateAssociatedTokenAccountIdempotent::new(&mut self.svm, &investor, &mint)
+            .send()
+            .unwrap()
+    }
+
+    fn investor_action(&mut self, withdraw: bool, value: u64) -> Result<(), FailedTransactionMetadata> {
+        let share_mint = self.share_mint();
+        let data = if withdraw {
+            alicuota::instruction::Withdraw { shares: value }.data()
+        } else {
+            alicuota::instruction::Deposit { amount: value }.data()
+        };
+        let ix = Instruction::new_with_bytes(
+            self.program_id,
+            &data,
+            alicuota::accounts::InvestorAction {
+                investor: self.investor.pubkey(),
+                pool: self.pool,
+                usdc_mint: self.mint,
+                vault: self.vault,
+                share_mint,
+                investor_usdc: self.investor_ata,
+                investor_shares: Self::ata_of(&self.investor.pubkey(), &share_mint),
+                token_program: TOKEN_ID,
+            }
+            .to_account_metas(None),
+        );
+        send(&mut self.svm, &[ix], &self.investor, &[&self.investor])
+    }
+
+    fn share_supply(&self) -> u64 {
+        get_spl_account::<litesvm_token::spl_token::state::Mint>(&self.svm, &self.share_mint())
+            .unwrap()
+            .supply
+    }
+
     /// Fondo con 2 000 USDC y linea abierta (sin retiros).
     fn with_open_line() -> Self {
         let mut env = setup();
@@ -356,7 +428,7 @@ fn flujo_completo_linea_de_credito() {
     assert_eq!(adv.sales_count, 1);
 
     let pool: Pool = read(&env.svm, &env.pool);
-    assert_eq!(pool.total_deployed, 100 * USDC);
+    assert_eq!(pool.total_deployed, 105 * USDC); // capital + 5 % de comision devengada
     assert_eq!(pool.total_collected, retained);
     assert_eq!(pool.active_advances, 1);
 }
@@ -514,4 +586,82 @@ fn si_el_operador_no_tiene_usdc_el_registro_falla_completo() {
     assert!(env.record_sale(5, 50 * USDC).is_err());
     assert!(env.svm.get_account(&env.receipt_pda(5)).is_none(), "no queda recibo");
     assert_eq!(env.advance().credit_limit, LIMIT, "el cupo no sube");
+}
+
+#[test]
+fn inversor_gana_con_las_comisiones_y_retira() {
+    let mut env = Env::with_open_line();
+    // El capital previo (2 000 USDC) queda como participaciones del admin.
+    env.init_share_mint().unwrap();
+    assert_eq!(env.share_supply(), 2_000 * USDC);
+
+    // Un inversor deposita 1 000 USDC al valor 1:1.
+    let shares_ata = env.investor_shares();
+    let usdc_before = balance(&env.svm, &env.investor_ata);
+    env.investor_action(false, 1_000 * USDC).unwrap();
+    assert_eq!(balance(&env.svm, &shares_ata), 1_000 * USDC);
+    assert_eq!(env.share_supply(), 3_000 * USDC);
+
+    // La tienda retira 400 (+20 de comision devengada): el valor del fondo sube a 3 020 al instante.
+    env.draw(LIMIT).unwrap();
+    let pool: Pool = read(&env.svm, &env.pool);
+    assert_eq!(pool.nav(balance(&env.svm, &env.vault)), 3_020 * USDC);
+    let sale = pen_to_usdc_units(99.0);
+    let mut id = 1u64;
+    while env.advance().status != AdvanceStatus::Repaid {
+        env.record_sale(id, sale).unwrap();
+        id += 1;
+    }
+
+    // Valor del fondo: 3 000 + 20 de comision. El inversor retira todo con ganancia.
+    env.investor_action(true, 1_000 * USDC).unwrap();
+    let received = balance(&env.svm, &env.investor_ata) - (usdc_before - 1_000 * USDC);
+    let expected = (1_000 * USDC as u128 * 3_020 / 3_000) as u64; // 1 006.666666
+    assert_eq!(received, expected);
+    assert!(received > 1_000 * USDC, "gano su parte de las comisiones");
+    assert_eq!(balance(&env.svm, &shares_ata), 0);
+    println!("Inversor deposito 1000 y retiro {} USDC", received as f64 / USDC as f64);
+}
+
+#[test]
+fn retiro_limitado_por_liquidez() {
+    let mut env = Env::with_open_line();
+    env.init_share_mint().unwrap();
+    env.investor_shares();
+    env.investor_action(false, 100 * USDC).unwrap();
+    // Casi todo el fondo prestado: queda poca liquidez en la boveda.
+    env.draw(LIMIT).unwrap(); // boveda 2 100 - 400 = 1 700
+    // El admin intenta sacar sus 2 000 participaciones (~2 000 USDC): no hay 2 000 en la boveda.
+    let admin = env.admin.insecure_clone();
+    let share_mint = env.share_mint();
+    let ix = Instruction::new_with_bytes(
+        env.program_id,
+        &alicuota::instruction::Withdraw { shares: 2_000 * USDC }.data(),
+        alicuota::accounts::InvestorAction {
+            investor: admin.pubkey(),
+            pool: env.pool,
+            usdc_mint: env.mint,
+            vault: env.vault,
+            share_mint,
+            investor_usdc: Env::ata_of(&admin.pubkey(), &env.mint),
+            investor_shares: Env::ata_of(&admin.pubkey(), &share_mint),
+            token_program: TOKEN_ID,
+        }
+        .to_account_metas(None),
+    );
+    let mint = env.mint;
+    CreateAssociatedTokenAccount::new(&mut env.svm, &admin, &mint).send().unwrap();
+    assert_fails_with(send(&mut env.svm, &[ix], &admin, &[&admin]), "WithdrawExceedsLiquidity");
+}
+
+#[test]
+fn no_se_retiran_participaciones_ajenas() {
+    let mut env = Env::with_open_line();
+    env.init_share_mint().unwrap();
+    env.investor_shares();
+    env.investor_action(false, 100 * USDC).unwrap();
+    // El inversor intenta quemar mas participaciones de las que tiene.
+    assert!(env.investor_action(true, 500 * USDC).is_err());
+    // Solo el admin crea el token de participacion (y una sola vez).
+    assert!(env.init_share_mint().is_err());
 }

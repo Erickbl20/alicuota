@@ -12,6 +12,13 @@ pub const ADVANCE_SEED: &[u8] = b"advance";
 #[constant]
 pub const SALE_SEED: &[u8] = b"sale";
 
+/// Mint del token de participacion del fondo (comprobante de los inversores).
+#[constant]
+pub const SHARES_SEED: &[u8] = b"shares";
+
+/// Decimales del token de participacion (igual que USDC).
+pub const USDC_DECIMALS: u8 = 6;
+
 /// Denominador de puntos basicos: 10_000 bps = 100 %.
 pub const BPS_DENOMINATOR: u64 = 10_000;
 

@@ -6,6 +6,7 @@ import {
   createAssociatedTokenAccountIdempotentInstruction,
   getAccount,
   getAssociatedTokenAddressSync,
+  getMint,
 } from "@solana/spl-token";
 import idlJson from "@/idl/alicuota.json";
 import { POOL_ADMIN, PROGRAM_ID, USDC_MINT } from "./config";
@@ -74,14 +75,80 @@ export async function fetchPool(connection: Connection): Promise<PoolData> {
   } catch {
     /* boveda aun sin crear */
   }
+  let shareSupply = 0;
+  try {
+    shareSupply = Number((await getMint(connection, sharesMintPda(pool))).supply);
+  } catch {
+    /* token de participacion aun no creado */
+  }
+  const deployed = n(acc.totalDeployed);
+  const collected = n(acc.totalCollected);
   return {
     address: pool.toBase58(),
     totalDeposited: n(acc.totalDeposited),
-    totalDeployed: n(acc.totalDeployed),
-    totalCollected: n(acc.totalCollected),
+    totalDeployed: deployed,
+    totalCollected: collected,
     activeAdvances: n(acc.activeAdvances),
     vaultBalance,
+    nav: vaultBalance + Math.max(0, deployed - collected),
+    shareSupply,
   };
+}
+
+export function sharesMintPda(pool: PublicKey) {
+  return PublicKey.findProgramAddressSync([Buffer.from("shares"), pool.toBuffer()], PROGRAM_ID)[0];
+}
+
+/** Participaciones del inversor (unidades base, 6 decimales). */
+export async function sharesBalance(connection: Connection, owner: PublicKey): Promise<number> {
+  const { pool } = requireChainConfig();
+  try {
+    const a = getAssociatedTokenAddressSync(sharesMintPda(pool), owner);
+    return Number((await getAccount(connection, a)).amount);
+  } catch {
+    return 0;
+  }
+}
+
+function investorAccounts(wallet: AnchorWallet) {
+  const { pool, mint } = requireChainConfig();
+  const shareMint = sharesMintPda(pool);
+  const investorShares = getAssociatedTokenAddressSync(shareMint, wallet.publicKey);
+  return {
+    accounts: {
+      investor: wallet.publicKey,
+      pool,
+      usdcMint: mint,
+      vault: vaultPda(pool),
+      shareMint,
+      investorUsdc: getAssociatedTokenAddressSync(mint, wallet.publicKey),
+      investorShares,
+      tokenProgram: TOKEN_PROGRAM_ID,
+    },
+    // Crea la cuenta de participaciones del inversor si aun no existe.
+    pre: [createAssociatedTokenAccountIdempotentInstruction(wallet.publicKey, investorShares, wallet.publicKey, shareMint)],
+  };
+}
+
+/** Deposita USDC y recibe participaciones del fondo. */
+export async function depositShares(connection: Connection, wallet: AnchorWallet, units: bigint) {
+  const program = getProgram(connection, wallet);
+  const { accounts, pre } = investorAccounts(wallet);
+  return (program.methods as any)
+    .deposit(new BN(units.toString()))
+    .accountsPartial(accounts)
+    .preInstructions(pre)
+    .rpc() as Promise<string>;
+}
+
+/** Quema participaciones y recibe su valor en USDC. */
+export async function withdrawShares(connection: Connection, wallet: AnchorWallet, shares: bigint) {
+  const program = getProgram(connection, wallet);
+  const { accounts } = investorAccounts(wallet);
+  return (program.methods as any)
+    .withdraw(new BN(shares.toString()))
+    .accountsPartial(accounts)
+    .rpc() as Promise<string>;
 }
 
 export async function fetchAdvance(

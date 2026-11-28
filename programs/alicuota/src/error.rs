@@ -20,6 +20,10 @@ pub enum AlicuotaError {
     OutstandingDebt,
     #[msg("El pool no tiene liquidez suficiente")]
     InsufficientLiquidity,
+    #[msg("El monto es demasiado chico para recibir participaciones")]
+    ZeroShares,
+    #[msg("El fondo no tiene liquidez suficiente ahora: parte esta prestada a tiendas")]
+    WithdrawExceedsLiquidity,
     #[msg("Desbordamiento aritmetico")]
     MathOverflow,
 }

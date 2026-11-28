@@ -12,10 +12,19 @@ pub struct Pool {
     pub usdc_mint: Pubkey,
     pub vault: Pubkey,
     pub total_deposited: u64,
+    /// Total colocado en tiendas: capital retirado + comisiones (devengadas al retirar).
     pub total_deployed: u64,
     pub total_collected: u64,
     pub active_advances: u32,
     pub bump: u8,
+}
+
+impl Pool {
+    /// Valor del fondo: liquidez en la boveda + lo que las tiendas aun deben (capital + comision).
+    /// La comision se reconoce al retirar (devengo), asi que el valor sube en cuanto una tienda retira.
+    pub fn nav(&self, vault_amount: u64) -> u64 {
+        vault_amount.saturating_add(self.total_deployed.saturating_sub(self.total_collected))
+    }
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]

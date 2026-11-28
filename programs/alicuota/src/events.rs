@@ -37,3 +37,21 @@ pub struct AdvanceRepaid {
     pub total_repaid: u64,
     pub sales_count: u32,
 }
+
+#[event]
+pub struct InvestorDeposited {
+    pub pool: Pubkey,
+    pub investor: Pubkey,
+    pub amount: u64,
+    pub shares: u64,
+    pub nav_before: u64,
+}
+
+#[event]
+pub struct InvestorWithdrew {
+    pub pool: Pubkey,
+    pub investor: Pubkey,
+    pub shares: u64,
+    pub amount: u64,
+    pub nav_before: u64,
+}

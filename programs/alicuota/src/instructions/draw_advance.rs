@@ -96,9 +96,11 @@ pub fn handle_draw_advance(ctx: Context<DrawAdvance>, amount: u64) -> Result<()>
     advance.last_draw_at = now;
 
     let pool = &mut ctx.accounts.pool;
+    // Devengo: lo colocado incluye la comision, que el fondo ya tiene derecho a cobrar.
     pool.total_deployed = pool
         .total_deployed
         .checked_add(amount)
+        .and_then(|v| v.checked_add(fee))
         .ok_or(AlicuotaError::MathOverflow)?;
     if !had_debt {
         pool.active_advances = pool

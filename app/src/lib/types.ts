@@ -6,7 +6,15 @@ export type PoolData = {
   totalCollected: number;
   activeAdvances: number;
   vaultBalance: number;
+  /** Valor del fondo: boveda + capital prestado aun no recuperado. */
+  nav: number;
+  /** Participaciones emitidas (0 si el token de participacion aun no existe). */
+  shareSupply: number;
 };
+
+export function sharePrice(p: PoolData) {
+  return p.shareSupply > 0 ? p.nav / p.shareSupply : 1;
+}
 
 export type AdvanceStatus = "approved" | "active" | "repaid";
 

@@ -11,6 +11,8 @@
 //!                         la alicuota cobrada via `marketplace_fee` y sube el cupo.
 //!                         Un pago no puede registrarse dos veces.
 //! 6. `close_advance`    - el admin cierra una linea sin deuda.
+//! 7. `deposit` / `withdraw` - inversores entran y salen del fondo con tokens de participacion;
+//!                         el valor de cada participacion sube con las comisiones cobradas.
 
 pub mod constants;
 pub mod error;
@@ -73,5 +75,17 @@ pub mod alicuota {
 
     pub fn close_advance(ctx: Context<CloseAdvance>) -> Result<()> {
         instructions::admin::handle_close_advance(ctx)
+    }
+
+    pub fn init_share_mint(ctx: Context<InitShareMint>) -> Result<()> {
+        instructions::shares::handle_init_share_mint(ctx)
+    }
+
+    pub fn deposit(ctx: Context<InvestorAction>, amount: u64) -> Result<()> {
+        instructions::shares::handle_deposit(ctx, amount)
+    }
+
+    pub fn withdraw(ctx: Context<InvestorAction>, shares: u64) -> Result<()> {
+        instructions::shares::handle_withdraw(ctx, shares)
     }
 }
