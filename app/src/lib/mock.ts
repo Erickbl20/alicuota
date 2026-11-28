@@ -1,7 +1,7 @@
 import { FX_PEN_USD } from "./config";
 import type { AdvanceData, Payment, PaymentStatus, PoolData } from "./types";
 
-const U = 1_000_000;
+const U = 1_000_000_000;
 
 export const mockPool: PoolData = {
   address: "DemoPoo1111111111111111111111111111111111111",

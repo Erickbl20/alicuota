@@ -64,9 +64,10 @@ function concat(...parts: (number[] | Uint8Array)[]) {
   return out;
 }
 
+/** Token del fondo: wSOL en el MVP (POOL_MINT); USDC_MINT queda como respaldo del MVP anterior. */
 export function poolAccounts() {
   const admin = new PublicKey(env("POOL_ADMIN"));
-  const mint = new PublicKey(env("USDC_MINT"));
+  const mint = new PublicKey(Deno.env.get("POOL_MINT") || env("USDC_MINT"));
   const pool = pda(enc("pool"), admin.toBytes());
   const vault = pda(enc("vault"), pool.toBytes());
   return { admin, mint, pool, vault };
@@ -83,11 +84,30 @@ export function ata(owner: PublicKey, mint: PublicKey) {
 // deno-lint-ignore no-explicit-any
 const data = (u: Uint8Array) => u as any;
 
-/** record_sale firmada por el oraculo. Devuelve la firma y lo retenido (unidades base). */
-export async function recordSale(merchant: PublicKey, paymentId: bigint, saleUnits: bigint) {
+export const NATIVE_MINT = new PublicKey("So11111111111111111111111111111111111111112");
+
+/**
+ * record_sale firmada por el oraculo. Devuelve la firma y lo retenido (unidades base).
+ * Si el fondo opera en wSOL, en la misma transaccion el oraculo envuelve el SOL que falta
+ * para pagar la alicuota (`wrapLamports`, lo maximo que se puede retener en esta venta).
+ */
+export async function recordSale(merchant: PublicKey, paymentId: bigint, saleUnits: bigint, wrapLamports = 0n) {
   const conn = connection();
   const oracle = keypairFromSecret("ORACLE_SECRET_KEY");
   const { mint, pool, vault } = poolAccounts();
+  const operatorAta = ata(oracle.publicKey, mint);
+  const pre: TransactionInstruction[] = [];
+  if (mint.equals(NATIVE_MINT) && wrapLamports > 0n) {
+    const info = await conn.getParsedAccountInfo(operatorAta, "confirmed");
+    // deno-lint-ignore no-explicit-any
+    const current = BigInt((info.value?.data as any)?.parsed?.info?.tokenAmount?.amount ?? "0");
+    const missing = wrapLamports > current ? wrapLamports - current : 0n;
+    pre.push(createAtaIdempotent(oracle.publicKey, operatorAta, oracle.publicKey, mint));
+    if (missing > 0n) {
+      pre.push(SystemProgram.transfer({ fromPubkey: oracle.publicKey, toPubkey: operatorAta, lamports: missing }));
+      pre.push(syncNative(operatorAta));
+    }
+  }
   const advance = advancePda(pool, merchant);
   const receipt = pda(enc("sale"), advance.toBytes(), u64le(paymentId));
 
@@ -100,13 +120,13 @@ export async function recordSale(merchant: PublicKey, paymentId: bigint, saleUni
       { pubkey: receipt, isSigner: false, isWritable: true },
       { pubkey: mint, isSigner: false, isWritable: false },
       { pubkey: vault, isSigner: false, isWritable: true },
-      { pubkey: ata(oracle.publicKey, mint), isSigner: false, isWritable: true },
+      { pubkey: operatorAta, isSigner: false, isWritable: true },
       { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
     ],
     data: data(concat(DISC.recordSale, u64le(paymentId), u64le(saleUnits))),
   });
-  const signature = await sendAndConfirmTransaction(conn, new Transaction().add(ix), [oracle], { commitment: "confirmed" });
+  const signature = await sendAndConfirmTransaction(conn, new Transaction().add(...pre, ix), [oracle], { commitment: "confirmed" });
   const acc = await conn.getAccountInfo(receipt, "confirmed");
   const retained = acc
     ? new DataView(acc.data.buffer, acc.data.byteOffset).getBigUint64(RECEIPT_RETAINED_OFFSET, true)
@@ -164,4 +184,29 @@ export async function approveLine(merchant: PublicKey, p: LineParams, solForFees
   }
   const signature = await sendAndConfirmTransaction(conn, tx, [admin], { commitment: "confirmed" });
   return { signature, advance: advance.toBase58() };
+}
+
+/** Crea la cuenta asociada si no existe (instruccion CreateIdempotent = 1 del programa ATA). */
+export function createAtaIdempotent(payer: PublicKey, account: PublicKey, owner: PublicKey, mint: PublicKey) {
+  return new TransactionInstruction({
+    programId: ATA_PROGRAM_ID,
+    keys: [
+      { pubkey: payer, isSigner: true, isWritable: true },
+      { pubkey: account, isSigner: false, isWritable: true },
+      { pubkey: owner, isSigner: false, isWritable: false },
+      { pubkey: mint, isSigner: false, isWritable: false },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+      { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
+    ],
+    data: data(new Uint8Array([1])),
+  });
+}
+
+/** SyncNative (instruccion 17 del programa de tokens): actualiza el saldo de wSOL tras recibir SOL. */
+export function syncNative(account: PublicKey) {
+  return new TransactionInstruction({
+    programId: TOKEN_PROGRAM_ID,
+    keys: [{ pubkey: account, isSigner: false, isWritable: true }],
+    data: data(new Uint8Array([17])),
+  });
 }

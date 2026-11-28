@@ -15,8 +15,8 @@ type Result = {
   score: number;
   factors: Record<string, number>;
   decision: "approved" | "rejected";
-  credit_limit_usdc?: number;
-  max_credit_limit_usdc?: number;
+  credit_limit_sol?: number;
+  max_credit_limit_sol?: number;
   retention_bps?: number;
   signature?: string;
 };
@@ -113,7 +113,7 @@ export default function OnboardView() {
               {busy ? "Analizando 90 días de ventas…" : !publicKey ? "Conecta tu wallet" : "Dar de alta"}
             </button>
             <p className="text-xs text-slate-500">
-              Demo: el historial se genera al azar según el perfil. Si apruebas, te enviamos 0,05 SOL de
+              Demo: el historial se genera al azar según el perfil. Si apruebas, te enviamos 0,01 SOL de
               devnet para comisiones.
             </p>
           </form>
@@ -148,7 +148,7 @@ export default function OnboardView() {
               {result.decision === "approved" ? (
                 <div className="mt-5 space-y-2 text-sm">
                   <p>
-                    Línea abierta: <b>{result.credit_limit_usdc} USDC</b> (crece hasta {result.max_credit_limit_usdc} USDC) ·
+                    Línea abierta: <b>{result.credit_limit_sol} SOL</b> (crece hasta {result.max_credit_limit_sol} SOL; simbólico ≈ US$ {((result.credit_limit_sol ?? 0) * 500).toLocaleString("es-PE")}) ·
                     alícuota {(result.retention_bps ?? 0) / 100}% por venta.
                   </p>
                   {result.signature && (

@@ -108,7 +108,7 @@ export default function PaymentsView() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Pagos verificados" value={verified.length} />
         <Stat label="Ventas verificadas" value={pen(totalPen)} />
-        <Stat label="Alícuota cobrada" value={`${totalRetained.toFixed(2)} USDC`} />
+        <Stat label="Alícuota cobrada" value={`${totalRetained.toFixed(4)} SOL`} />
         <Stat label="Bloqueados" value={blocked} hint="Duplicados o firma inválida" />
       </div>
 
@@ -142,7 +142,7 @@ export default function PaymentsView() {
                     </td>
                     <td className="px-4 py-3 tabular-nums text-slate-900">{Number(p.amount_pen) > 0 ? pen(Number(p.amount_pen)) : "—"}</td>
                     <td className="px-4 py-3 tabular-nums text-slate-900">
-                      {p.status === "verified" ? `${Number(p.retained_usdc).toFixed(2)} USDC` : "—"}
+                      {p.status === "verified" ? `${Number(p.retained_usdc).toFixed(4)} SOL` : "—"}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${s.cls}`}>{s.label}</span>

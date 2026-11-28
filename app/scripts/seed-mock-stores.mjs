@@ -1,5 +1,5 @@
 // Precarga 3 tiendas mockup (buena, normal, mala) pasando por la misma Edge Function de alta,
-// y hace un retiro en las aprobadas para que el inversor vea deuda.
+// Fondo en SOL: las mockup no retiran.
 // Uso (desde alicuota/app):
 //   SUPABASE_URL=https://<ref>.supabase.co SUPABASE_ANON_KEY=... node scripts/seed-mock-stores.mjs
 // Llaves de las tiendas mockup: ~/.config/solana/alicuota-mock-<perfil>.json (fuera del repo).
@@ -27,13 +27,14 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw new Error("Define SUPABASE_URL y 
 const state = JSON.parse(fs.readFileSync(path.join(here, "devnet.json"), "utf8"));
 const idl = JSON.parse(fs.readFileSync(path.join(here, "..", "src", "idl", "alicuota.json"), "utf8"));
 const connection = new Connection(process.env.RPC_URL || "https://api.devnet.solana.com", "confirmed");
-const mint = new PublicKey(state.usdcMint);
+const mint = new PublicKey(state.poolMint ?? state.usdcMint);
 const pool = new PublicKey(state.pool);
 const programId = new PublicKey(idl.address);
 
+// Las tiendas mockup no retiran (solo las tiendas reales retiran SOL del fondo).
 const MOCKS = [
-  { profile: "buena", name: "Kawsay Hogar", draw: 600 },
-  { profile: "normal", name: "Andina Trend", draw: 200 },
+  { profile: "buena", name: "Kawsay Hogar", draw: 0 },
+  { profile: "normal", name: "Andina Trend", draw: 0 },
   { profile: "mala", name: "Promo Flash", draw: 0 },
 ];
 
@@ -79,7 +80,7 @@ for (const m of MOCKS) {
     continue;
   }
   console.log(`${m.name} (${m.profile}): puntaje ${r.body.score} -> ${r.body.decision}` +
-    (r.body.credit_limit_usdc ? `, linea ${r.body.credit_limit_usdc} USDC` : ""));
+    (r.body.credit_limit_sol ? `, linea ${r.body.credit_limit_sol} SOL` : ""));
   if (r.body.decision === "approved" && m.draw > 0) {
     const amount = Math.min(m.draw, Math.floor(r.body.credit_limit_usdc * 0.8));
     const sig = await draw(kp, amount);

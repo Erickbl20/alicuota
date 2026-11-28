@@ -3,15 +3,15 @@
 // 1. Verifica la firma x-signature (HMAC-SHA256 del manifiesto id/request-id/ts).
 // 2. Descarta duplicados (mp_payment_id UNIQUE en la tabla payments).
 // 3. Obtiene el pago: API de Mercado Pago, o el pago simulado si MP_MOCK=true.
-// 4. Venta aprobada -> record_sale en Solana (recibo por pago en la cadena).
+// 4. Venta aprobada -> record_sale en Solana (recibo por pago en la cadena), en SOL.
 //    Reembolso / contracargo -> solo historial y puntaje, fuera de la cadena.
 // 5. Guarda la venta en sales_history y recalcula el puntaje de la tienda.
 //
-// Secretos: MP_WEBHOOK_SECRET, ORACLE_SECRET_KEY, POOL_ADMIN, USDC_MINT,
-// opcionales: MP_ACCESS_TOKEN, MP_MOCK, SOLANA_RPC_URL, FX_PEN_USD.
+// Secretos: MP_WEBHOOK_SECRET, ORACLE_SECRET_KEY, POOL_ADMIN, POOL_MINT (wSOL),
+// opcionales: MP_ACCESS_TOKEN, MP_MOCK, SOLANA_RPC_URL.
 
 import { adminClient, json, refreshScore } from "../_shared/http.ts";
-import { FX_PEN_USD } from "../_shared/risk.ts";
+import { LAMPORTS, penToLamports } from "../_shared/risk.ts";
 import { PublicKey, env, recordSale } from "../_shared/solana.ts";
 
 type Kind = "approved" | "refund" | "chargeback";
@@ -137,11 +137,12 @@ Deno.serve(async (req) => {
     // 4. Solo las ventas aprobadas van a la cadena.
     if (payment.kind === "approved") {
       if (store.decision !== "approved" && store.decision !== "review") throw new Error("La tienda no tiene una linea activa");
-      const fx = Number(Deno.env.get("FX_PEN_USD") || FX_PEN_USD);
-      const saleUnits = BigInt(Math.ceil((payment.amountPen / fx) * 1_000_000));
-      const r = await recordSale(new PublicKey(store.merchant_pubkey), BigInt(dataId), saleUnits);
+      // Soles -> SOL con la tasa simbolica; el oraculo envuelve lo que haga falta para la alicuota.
+      const saleUnits = penToLamports(payment.amountPen);
+      const maxRetained = (saleUnits * BigInt(store.retention_bps ?? 1_000) + 9_999n) / 10_000n;
+      const r = await recordSale(new PublicKey(store.merchant_pubkey), BigInt(dataId), saleUnits, maxRetained);
       signature = r.signature;
-      retainedUsdc = Number(r.retained) / 1_000_000;
+      retainedUsdc = Number(r.retained) / LAMPORTS; // columna retained_usdc: monto en el token del fondo (SOL)
     }
 
     // 5. Historial + puntaje.

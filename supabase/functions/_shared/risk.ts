@@ -11,6 +11,14 @@ export type Metrics = {
 };
 
 export const FX_PEN_USD = 3.75;
+/** Tasa SIMBOLICA del MVP: 1 SOL = 500 USD (SOL de devnet no tiene valor real). */
+export const USD_PER_SOL = 500;
+export const LAMPORTS = 1_000_000_000;
+
+/** Soles -> lamports con la tasa simbolica (redondeo hacia arriba). */
+export function penToLamports(pen: number) {
+  return BigInt(Math.ceil((pen / FX_PEN_USD / USD_PER_SOL) * LAMPORTS));
+}
 
 /** Escala x a 0..1 entre `peor` (0) y `mejor` (1). */
 function lineal(x: number, peor: number, mejor: number) {
@@ -50,18 +58,18 @@ export function score(m: Metrics) {
   };
 }
 
-/** Decision y condiciones de la linea segun el puntaje. Montos en USDC. */
+/** Decision y condiciones de la linea segun el puntaje. Montos en SOL. */
 export function decide(points: number, volume30dPen: number) {
-  if (points >= 80) return line("approved", 1_500, 800, volume30dPen);
-  if (points >= 50) return line("approved", 500, 1_000, volume30dPen);
+  if (points >= 80) return line("approved", 3, 800, volume30dPen);
+  if (points >= 50) return line("approved", 1, 1_000, volume30dPen);
   return { decision: "rejected" as const, creditLimit: 0, maxCreditLimit: 0, retentionBps: 0 };
 }
 
-function line(decision: "approved", tierLimit: number, retentionBps: number, volume30dPen: number) {
-  // Cupo inicial: el menor entre el del nivel y ~30 % de las ventas mensuales en USD.
-  const byVolume = Math.floor((volume30dPen / FX_PEN_USD) * 0.3);
-  const creditLimit = Math.max(50, Math.min(tierLimit, byVolume));
-  return { decision, creditLimit, maxCreditLimit: tierLimit * 3, retentionBps };
+function line(decision: "approved", tierLimitSol: number, retentionBps: number, volume30dPen: number) {
+  // Cupo inicial: el menor entre el del nivel y ~30 % de las ventas mensuales en SOL (tasa simbolica).
+  const byVolume = (volume30dPen / FX_PEN_USD / USD_PER_SOL) * 0.3;
+  const creditLimit = Math.round(Math.max(0.1, Math.min(tierLimitSol, byVolume)) * 1000) / 1000;
+  return { decision, creditLimit, maxCreditLimit: tierLimitSol * 3, retentionBps };
 }
 
 // ---------- Historial simulado ----------

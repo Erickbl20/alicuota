@@ -9,7 +9,7 @@ const STEPS = [
   {
     n: "2",
     title: "Tu línea de crédito crece sola",
-    text: "Con cada pago verificado sube tu cupo en USDC. Retiras cuando quieras, total o parcial.",
+    text: "Con cada pago verificado sube tu cupo en SOL. Retiras cuando quieras, total o parcial.",
   },
   {
     n: "3",
@@ -28,7 +28,7 @@ export default function Home() {
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-slate-600">
           Una línea de crédito para tiendas que cobran con Mercado Pago, financiada por un fondo de
-          inversores en USDC sobre Solana. Todo queda registrado en la cadena.
+          inversores en SOL sobre Solana. Todo queda registrado en la cadena.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
@@ -64,9 +64,10 @@ export default function Home() {
       <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
         <p className="font-medium text-slate-900">Qué es simulado en esta demo</p>
         <p className="mt-1">
-          Los pagos de Mercado Pago son de prueba, la conversión de soles a USDC usa un tipo de
-          cambio fijo y el oráculo que verifica los pagos es centralizado. El programa en Solana
-          (devnet) y sus reglas anti-fraude son reales.
+          Las ventas son simuladas (con historial de 90 días generado según el perfil de la tienda), la
+          conversión de soles a SOL usa una tasa simbólica fija (1 SOL = US$ 500, S/ 3,75 por dólar) y el
+          oráculo que verifica los pagos es centralizado. El programa en Solana (devnet), los movimientos
+          de SOL y las reglas anti-fraude son reales.
         </p>
       </section>
     </div>

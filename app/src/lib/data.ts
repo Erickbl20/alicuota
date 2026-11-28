@@ -12,6 +12,7 @@ export type StoreRow = {
   profile: "buena" | "normal" | "mala" | null;
   decision: Decision;
   risk_score: number | null;
+  /** Cupo inicial en SOL (columna heredada del MVP en USDC). */
   credit_limit_usdc: number | null;
   retention_bps: number | null;
   metrics: {

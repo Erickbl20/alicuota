@@ -24,7 +24,7 @@ export default function Nav() {
     <header className="border-b border-slate-200 bg-white/90 backdrop-blur">
       {DEMO_MODE && (
         <div className="bg-amber-100 px-4 py-1 text-center text-xs text-amber-900">
-          Modo demo: datos simulados. Pagos, conversión a USDC y oráculo son de prueba.
+          Modo demo: datos simulados. Pagos, conversión a SOL y oráculo son de prueba.
         </div>
       )}
       <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">

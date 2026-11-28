@@ -1,26 +1,35 @@
-import { USDC_DECIMALS } from "./config";
+import { FX_PEN_USD, TOKEN_DECIMALS, USD_PER_SOL } from "./config";
 
-const usdcFmt = new Intl.NumberFormat("es-PE", {
+const solFmt = new Intl.NumberFormat("es-PE", {
   minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
+  maximumFractionDigits: 4,
 });
+
+const usdFmt = new Intl.NumberFormat("es-PE", { style: "currency", currency: "USD" });
 
 const penFmt = new Intl.NumberFormat("es-PE", {
   style: "currency",
   currency: "PEN",
 });
 
-/** Unidades base (6 decimales) -> numero en USDC. */
+/** Lamports -> SOL. */
 export function fromUnits(units: number | bigint | string): number {
-  return Number(units) / 10 ** USDC_DECIMALS;
+  return Number(units) / 10 ** TOKEN_DECIMALS;
 }
 
-export function toUnits(usdc: number): bigint {
-  return BigInt(Math.round(usdc * 10 ** USDC_DECIMALS));
+export function toUnits(sol: number): bigint {
+  return BigInt(Math.round(sol * 10 ** TOKEN_DECIMALS));
 }
 
-export function usdc(units: number | bigint | string): string {
-  return `${usdcFmt.format(fromUnits(units))} USDC`;
+/** "1,2345 SOL" a partir de lamports. */
+export function sol(units: number | bigint | string): string {
+  return `${solFmt.format(fromUnits(units))} SOL`;
+}
+
+/** Equivalencia SIMBOLICA de un monto en SOL: "≈ US$ 500,00 · S/ 1 875,00". */
+export function symbolic(solAmount: number): string {
+  const usd = solAmount * USD_PER_SOL;
+  return `≈ ${usdFmt.format(usd)} · ${penFmt.format(usd * FX_PEN_USD)}`;
 }
 
 export function pen(amount: number): string {

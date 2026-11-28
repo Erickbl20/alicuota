@@ -1,4 +1,4 @@
-/** Montos en unidades base de USDC (6 decimales), como en la cadena. */
+/** Montos en unidades base del token del fondo (lamports de SOL), como en la cadena. */
 export type PoolData = {
   address: string;
   totalDeposited: number;
@@ -49,7 +49,7 @@ export type Payment = {
   mp_payment_id: string;
   store_id: string;
   amount_pen: number;
-  /** USDC (no unidades base) retenido en este pago. */
+  /** Retenido en este pago, en SOL (no lamports). Columna heredada del MVP en USDC. */
   retained_usdc: number;
   tx_signature: string | null;
   status: PaymentStatus;

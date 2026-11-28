@@ -1,15 +1,18 @@
 import { AnchorProvider, BN, Program, type Idl } from "@anchor-lang/core";
 import type { AnchorWallet } from "@solana/wallet-adapter-react";
-import { Connection, PublicKey } from "@solana/web3.js";
+import { Connection, PublicKey, SystemProgram } from "@solana/web3.js";
 import {
   TOKEN_PROGRAM_ID,
+  NATIVE_MINT,
   createAssociatedTokenAccountIdempotentInstruction,
+  createCloseAccountInstruction,
+  createSyncNativeInstruction,
   getAccount,
   getAssociatedTokenAddressSync,
   getMint,
 } from "@solana/spl-token";
 import idlJson from "@/idl/alicuota.json";
-import { POOL_ADMIN, PROGRAM_ID, USDC_MINT } from "./config";
+import { POOL_ADMIN, POOL_MINT, PROGRAM_ID } from "./config";
 import type { AdvanceData, AdvanceStatus, PoolData } from "./types";
 
 const idl = idlJson as Idl;
@@ -48,12 +51,12 @@ export function advancePda(pool: PublicKey, merchant: PublicKey) {
 }
 
 export function requireChainConfig() {
-  if (!POOL_ADMIN || !USDC_MINT) {
+  if (!POOL_ADMIN || !POOL_MINT) {
     throw new Error(
-      "Faltan NEXT_PUBLIC_POOL_ADMIN o NEXT_PUBLIC_USDC_MINT. Usa NEXT_PUBLIC_DEMO_MODE=true o configura .env.local.",
+      "Faltan NEXT_PUBLIC_POOL_ADMIN o NEXT_PUBLIC_POOL_MINT. Usa NEXT_PUBLIC_DEMO_MODE=true o configura .env.local.",
     );
   }
-  return { admin: POOL_ADMIN, mint: USDC_MINT, pool: poolPda(POOL_ADMIN) };
+  return { admin: POOL_ADMIN, mint: POOL_MINT, pool: poolPda(POOL_ADMIN) };
 }
 
 const n = (v: BN | number) => (typeof v === "number" ? v : Number(v.toString()));
@@ -130,24 +133,43 @@ function investorAccounts(wallet: AnchorWallet) {
   };
 }
 
-/** Deposita USDC y recibe participaciones del fondo. */
+/** Instrucciones para envolver `lamports` de SOL en la cuenta wSOL del dueno (la crea si hace falta). */
+function wrapSol(owner: PublicKey, wsol: PublicKey, lamports: bigint) {
+  return [
+    createAssociatedTokenAccountIdempotentInstruction(owner, wsol, owner, NATIVE_MINT),
+    SystemProgram.transfer({ fromPubkey: owner, toPubkey: wsol, lamports }),
+    createSyncNativeInstruction(wsol),
+  ];
+}
+
+/** Cierra la cuenta wSOL: todo su saldo vuelve como SOL nativo al dueno. */
+function unwrapSol(owner: PublicKey, wsol: PublicKey) {
+  return [createCloseAccountInstruction(wsol, owner, owner)];
+}
+
+/** Invierte SOL: lo envuelve, lo deposita y recibe participaciones, en una sola transaccion. */
 export async function depositShares(connection: Connection, wallet: AnchorWallet, units: bigint) {
   const program = getProgram(connection, wallet);
   const { accounts, pre } = investorAccounts(wallet);
   return (program.methods as any)
     .deposit(new BN(units.toString()))
     .accountsPartial(accounts)
-    .preInstructions(pre)
+    .preInstructions([...wrapSol(wallet.publicKey, accounts.investorUsdc, units), ...pre])
+    .postInstructions(unwrapSol(wallet.publicKey, accounts.investorUsdc))
     .rpc() as Promise<string>;
 }
 
-/** Quema participaciones y recibe su valor en USDC. */
+/** Quema participaciones y recibe su valor como SOL nativo, en una sola transaccion. */
 export async function withdrawShares(connection: Connection, wallet: AnchorWallet, shares: bigint) {
   const program = getProgram(connection, wallet);
   const { accounts } = investorAccounts(wallet);
   return (program.methods as any)
     .withdraw(new BN(shares.toString()))
     .accountsPartial(accounts)
+    .preInstructions([
+      createAssociatedTokenAccountIdempotentInstruction(wallet.publicKey, accounts.investorUsdc, wallet.publicKey, NATIVE_MINT),
+    ])
+    .postInstructions(unwrapSol(wallet.publicKey, accounts.investorUsdc))
     .rpc() as Promise<string>;
 }
 
@@ -178,14 +200,9 @@ export async function fetchAdvance(
   };
 }
 
-export async function usdcBalance(connection: Connection, owner: PublicKey): Promise<number> {
-  const { mint } = requireChainConfig();
-  try {
-    const ata = getAssociatedTokenAddressSync(mint, owner);
-    return Number((await getAccount(connection, ata)).amount);
-  } catch {
-    return 0;
-  }
+/** Saldo de SOL nativo de la wallet (lamports). */
+export async function solBalance(connection: Connection, owner: PublicKey): Promise<number> {
+  return connection.getBalance(owner, "confirmed");
 }
 
 export async function fundPool(connection: Connection, wallet: AnchorWallet, units: bigint) {
@@ -219,10 +236,11 @@ export async function drawAdvance(connection: Connection, wallet: AnchorWallet, 
       merchantTokenAccount: ata,
       tokenProgram: TOKEN_PROGRAM_ID,
     })
-    // Crea la cuenta USDC de la tienda si aun no existe (idempotente).
+    // Recibe en una cuenta wSOL temporal y la cierra: el retiro llega como SOL nativo.
     .preInstructions([
       createAssociatedTokenAccountIdempotentInstruction(wallet.publicKey, ata, wallet.publicKey, mint),
     ])
+    .postInstructions(unwrapSol(wallet.publicKey, ata))
     .rpc() as Promise<string>;
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */

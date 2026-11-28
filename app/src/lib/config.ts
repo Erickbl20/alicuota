@@ -19,8 +19,10 @@ function optionalKey(value: string | undefined): PublicKey | null {
   }
 }
 
-/** Mint del USDC de prueba en devnet (lo creamos al desplegar). */
-export const USDC_MINT = optionalKey(process.env.NEXT_PUBLIC_USDC_MINT);
+/** Token del fondo: wrapped SOL en el MVP (NEXT_PUBLIC_POOL_MINT). */
+export const POOL_MINT = optionalKey(
+  process.env.NEXT_PUBLIC_POOL_MINT || process.env.NEXT_PUBLIC_USDC_MINT,
+);
 
 /** Llave del admin del fondo: el Pool es el PDA ["pool", admin]. */
 export const POOL_ADMIN = optionalKey(process.env.NEXT_PUBLIC_POOL_ADMIN);
@@ -28,8 +30,12 @@ export const POOL_ADMIN = optionalKey(process.env.NEXT_PUBLIC_POOL_ADMIN);
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 
-export const USDC_DECIMALS = 6;
+/** El fondo opera en SOL (9 decimales: lamports). */
+export const TOKEN_DECIMALS = 9;
+/** Tasas SIMBOLICAS del MVP: el SOL de devnet no tiene valor real. */
+export const USD_PER_SOL = 500;
 export const FX_PEN_USD = 3.75;
+export const FAUCET_URL = "https://faucet.solana.com";
 
 export function explorerTx(signature: string) {
   return `https://explorer.solana.com/tx/${signature}?cluster=devnet`;

@@ -7,7 +7,7 @@ import { DecisionBadge, scoreColor } from "@/components/Score";
 import { Card, Notice } from "@/components/ui";
 import { explorerTx } from "@/lib/config";
 import { db, fetchAllAdvances, listStores, type StoreRow } from "@/lib/data";
-import { pen, timeAgo, usdc } from "@/lib/format";
+import { pen, sol, timeAgo } from "@/lib/format";
 import { outstanding, type AdvanceData, type Payment } from "@/lib/types";
 
 export default function InvestorStores() {
@@ -120,9 +120,9 @@ export default function InvestorStores() {
                     <td className={`px-4 py-3 text-lg font-semibold tabular-nums ${scoreColor(s.risk_score)}`}>
                       {s.risk_score?.toFixed(1) ?? "—"}
                     </td>
-                    <td className="px-4 py-3 tabular-nums">{line ? usdc(line.creditLimit) : "—"}</td>
-                    <td className="px-4 py-3 tabular-nums">{line ? usdc(outstanding(line)) : "—"}</td>
-                    <td className="px-4 py-3 tabular-nums">{line ? usdc(line.repaid) : "—"}</td>
+                    <td className="px-4 py-3 tabular-nums">{line ? sol(line.creditLimit) : "—"}</td>
+                    <td className="px-4 py-3 tabular-nums">{line ? sol(outstanding(line)) : "—"}</td>
+                    <td className="px-4 py-3 tabular-nums">{line ? sol(line.repaid) : "—"}</td>
                     <td className="px-4 py-3 tabular-nums">
                       {s.metrics?.refunds_90d ?? 0}
                       <span className="ml-1 text-xs text-slate-400">({((s.metrics?.refund_rate ?? 0) * 100).toFixed(1)}%)</span>
@@ -152,7 +152,7 @@ export default function InvestorStores() {
             <li key={p.id} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 ${p.id === fresh ? "row-in" : ""}`}>
               <span className="w-40 truncate font-medium text-slate-900">{nameOf(p.store_id)}</span>
               <span className="w-20 tabular-nums">{pen(Number(p.amount_pen))}</span>
-              <span className="w-32 tabular-nums text-emerald-700">+{Number(p.retained_usdc).toFixed(2)} USDC</span>
+              <span className="w-32 tabular-nums text-emerald-700">+{Number(p.retained_usdc).toFixed(4)} SOL</span>
               <span className="text-xs text-slate-500">{timeAgo(p.created_at)}</span>
               {p.tx_signature && (
                 <a className="ml-auto text-xs text-teal-800 underline" href={explorerTx(p.tx_signature)} target="_blank" rel="noreferrer">

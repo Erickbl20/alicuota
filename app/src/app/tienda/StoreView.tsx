@@ -9,7 +9,7 @@ import { Card, Notice, PageTitle, Stat, buttonClass, inputClass } from "@/compon
 import { useToast } from "@/components/Toast";
 import { DEMO_MODE, explorerAddress, explorerTx } from "@/lib/config";
 import { callFunction, db, listStores, recentSales, type SaleRow, type StoreRow } from "@/lib/data";
-import { pen, shortKey, timeAgo, toUnits, usdc } from "@/lib/format";
+import { pen, shortKey, sol, symbolic, timeAgo, fromUnits, toUnits } from "@/lib/format";
 import { drawAdvance, fetchAdvance } from "@/lib/program";
 import { PublicKey } from "@solana/web3.js";
 import { available, outstanding, type AdvanceData } from "@/lib/types";
@@ -40,7 +40,7 @@ export default function StoreView() {
   const [amount, setAmount] = useState("99");
   const [kind, setKind] = useState<SaleRow["kind"]>("approved");
   const [simBusy, setSimBusy] = useState<string | null>(null);
-  const [drawAmount, setDrawAmount] = useState("50");
+  const [drawAmount, setDrawAmount] = useState("0.2");
   const [drawBusy, setDrawBusy] = useState(false);
 
   // Tienda seleccionada: ?store=, o la de la wallet conectada, o la primera aprobada.
@@ -51,6 +51,8 @@ export default function StoreView() {
     return mine || stores.find((s) => s.decision !== "rejected") || null;
   }, [stores, params, wallet]);
   const isOwner = Boolean(wallet && store && wallet.publicKey.toBase58() === store.merchant_pubkey);
+  // Solo las tiendas reales retiran; las mockup solo muestran su linea.
+  const canDraw = isOwner && !store?.is_mock;
 
   // Tiendas (con su puntaje) + Realtime de cambios.
   useEffect(() => {
@@ -157,7 +159,7 @@ export default function StoreView() {
         const k = first.body.kind as SaleRow["kind"];
         toast(
           k === "approved"
-            ? `Venta de ${pen(Number(amount))} registrada en Solana · alícuota ${Number(first.body.retained_usdc).toFixed(2)} USDC`
+            ? `Venta de ${pen(Number(amount))} registrada en Solana · alícuota ${Number(first.body.retained_usdc).toFixed(4)} SOL`
             : `${KIND_LABEL[k].label} registrado fuera de la cadena · puntaje ${first.body.score}`,
           { signature: (first.body.signature as string) || undefined },
         );
@@ -176,7 +178,7 @@ export default function StoreView() {
     try {
       const units = toUnits(Number(drawAmount));
       const sig = await drawAdvance(connection, wallet, units);
-      toast(`Retiraste ${usdc(Number(units))}.`, { signature: sig });
+      toast(`Retiraste ${sol(Number(units))}.`, { signature: sig });
       await loadLine();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Error al retirar", { kind: "error" });
@@ -246,12 +248,13 @@ export default function StoreView() {
             ) : (
               <>
                 <p key={pulse} className="pulse-up mt-1 text-4xl font-semibold tabular-nums text-slate-900 sm:text-5xl">
-                  {usdc(avail)}
+                  {sol(avail)}
                 </p>
+                <p className="text-xs text-slate-500">{symbolic(fromUnits(avail))} (tasa simbólica: 1 SOL = US$ 500)</p>
                 <div className="mt-5">
                   <div className="flex justify-between text-sm text-slate-600">
-                    <span>Cupo: <b className="text-slate-900">{usdc(adv.creditLimit)}</b></span>
-                    <span>Máximo {usdc(adv.maxCreditLimit)}</span>
+                    <span>Cupo: <b className="text-slate-900">{sol(adv.creditLimit)}</b></span>
+                    <span>Máximo {sol(adv.maxCreditLimit)}</span>
                   </div>
                   <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-100">
                     <div className="h-full rounded-full bg-teal-600 transition-all duration-700" style={{ width: `${limitPct}%` }} />
@@ -259,29 +262,31 @@ export default function StoreView() {
                 </div>
                 <div className="mt-4">
                   <div className="flex justify-between text-sm text-slate-600">
-                    <span>Pagado: <b className="text-slate-900">{usdc(adv.repaid)}</b></span>
-                    <span>Debe {usdc(owed)}</span>
+                    <span>Pagado: <b className="text-slate-900">{sol(adv.repaid)}</b></span>
+                    <span>Debe {sol(owed)}</span>
                   </div>
                   <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-100">
                     <div className="h-full rounded-full bg-emerald-500 transition-all duration-700" style={{ width: `${paidPct}%` }} />
                   </div>
                 </div>
                 <p className="mt-3 text-xs text-slate-500">
-                  Alícuota {adv.retentionBps / 100}% por venta · comisión por retiro {adv.feeBps / 100}% · cupo +{adv.creditGrowthBps / 100}% de cada venta ·{" "}
+                  Llega como SOL nativo a tu wallet · alícuota {adv.retentionBps / 100}% por venta · comisión por retiro {adv.feeBps / 100}% · cupo +{adv.creditGrowthBps / 100}% de cada venta ·{" "}
                   <a className="underline" href={explorerAddress(adv.address)} target="_blank" rel="noreferrer">línea en Explorer ↗</a>
                 </p>
 
-                {isOwner ? (
+                {canDraw ? (
                   <form onSubmit={onDraw} className="mt-4 flex flex-col gap-2 sm:flex-row">
-                    <label htmlFor="retiro" className="sr-only">Monto a retirar</label>
+                    <label htmlFor="retiro" className="sr-only">Monto a retirar en SOL</label>
                     <input id="retiro" className={inputClass} inputMode="decimal" value={drawAmount} onChange={(e) => setDrawAmount(e.target.value)} />
                     <button className={buttonClass + " sm:w-44"} disabled={drawBusy || !drawUnits || drawUnits > BigInt(avail)}>
-                      {drawBusy ? "Firmando…" : "Retirar USDC"}
+                      {drawBusy ? "Firmando…" : "Retirar SOL"}
                     </button>
                   </form>
                 ) : (
                   <p className="mt-4 text-xs text-slate-500">
-                    Para retirar, conecta la wallet de esta tienda ({shortKey(store.merchant_pubkey)}).
+                    {store.is_mock
+                      ? "Tienda mockup: muestra su línea pero no retira."
+                      : `Para retirar, conecta la wallet de esta tienda (${shortKey(store.merchant_pubkey)}).`}
                   </p>
                 )}
               </>

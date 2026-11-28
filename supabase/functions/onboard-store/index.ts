@@ -2,7 +2,8 @@
 // 1. Genera ~90 dias de ventas segun el perfil (buena / normal / mala / azar) y las guarda.
 // 2. Calcula el puntaje de riesgo (volumen, frecuencia, estabilidad, reembolsos, contracargos).
 // 3. Si aprueba, abre la linea en la cadena (approve_advance, firma el admin del servidor)
-//    y envia 0,05 SOL de devnet a la tienda para comisiones. Si sale "mala", la rechaza.
+//    y envia 0,01 SOL de devnet a la tienda real para comisiones. Si sale "mala", la rechaza.
+// Montos de la linea en SOL (fondo en wSOL, tasa simbolica 1 SOL = 500 USD).
 //
 // Body: { name: string, wallet: string, profile: "buena" | "normal" | "mala" | "azar", mock?: boolean }
 
@@ -11,7 +12,8 @@ import { decide, generateHistory, type Profile } from "../_shared/risk.ts";
 import { PublicKey, approveLine } from "../_shared/solana.ts";
 
 const MAX_STORES = 60; // tope para no vaciar el SOL del servidor en la demo
-const U = 1_000_000;
+const U = 1_000_000_000; // lamports por SOL
+const SOL_GIFT_REAL_STORE = 0.01; // para comisiones; las tiendas mockup no reciben
 
 function slug(name: string) {
   const base = name
@@ -94,13 +96,13 @@ Deno.serve(async (req) => {
   // 3. Linea en la cadena + SOL para comisiones.
   try {
     const { signature, advance } = await approveLine(merchant, {
-      creditLimit: BigInt(terms.creditLimit * U),
-      maxCreditLimit: BigInt(terms.maxCreditLimit * U),
+      creditLimit: BigInt(Math.round(terms.creditLimit * U)),
+      maxCreditLimit: BigInt(Math.round(terms.maxCreditLimit * U)),
       growthBps: 1_000,
       feeBps: 500,
       retentionBps: terms.retentionBps,
       riskScore: Math.round(s.score * 10),
-    });
+    }, body.mock ? 0 : SOL_GIFT_REAL_STORE);
     await db
       .from("stores")
       .update({ decision: "approved", credit_limit_usdc: terms.creditLimit, retention_bps: terms.retentionBps })
@@ -111,8 +113,8 @@ Deno.serve(async (req) => {
       score: s.score,
       factors: s.factors,
       decision: "approved",
-      credit_limit_usdc: terms.creditLimit,
-      max_credit_limit_usdc: terms.maxCreditLimit,
+      credit_limit_sol: terms.creditLimit,
+      max_credit_limit_sol: terms.maxCreditLimit,
       retention_bps: terms.retentionBps,
       advance,
       signature,

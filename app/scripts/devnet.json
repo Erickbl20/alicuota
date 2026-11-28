@@ -1,18 +1,33 @@
 {
   "cluster": "devnet",
   "programId": "3XRyZxWq4KxXbYySyESyv54PW833rWzfNex33aiLWKou",
-  "usdcMint": "7v5noXNcyw5zbxWnivE75FhYLDcZNNREHkC3Bo41bLkz",
-  "oracle": "QKfofRUmouP49NxEqJAC2d5J6WA3knKXEma7cXUdnLP",
-  "serverAdmin": "EJwfdw3UNBBKGcpRgPggpQvNUUwofMubf68wS8EMTBvN",
-  "pool": "39HUzvVtKg476QAMBURyaDwZJXyEuZfrNUshF7znawJ6",
-  "vault": "9HXZo1DVTpwFMPVpBTBpCmnrzuCCscy33LUCwcqGQ6C7",
-  "legacy": {
-    "note": "Primer fondo (admin = billetera de despliegue). Ya no lo usa la app.",
-    "admin": "BCzooQTzigLQAeSXNKpM1y85AiEyx68wfYzhWaL3DSWW",
-    "pool": "HwWVSLbxVMggSBV9NTEvK6d7yNpuqNQdjPKpt2FNRWAh",
-    "vault": "DUCyKgyYrzEtJcJT47Vt8VKvc34uTpa6RYc7Vbi6yYdB",
-    "demoMerchant": "DqZjJV8kLT8hL2YtpAdMSiHMhhXUfzAY1zsBfkRDtsoC",
-    "demoAdvance": "86xpY7Ubi1HNHNEeTXTei4jP4c8jaAiQUs1Fg8sRAu2T"
+  "poolMint": "So11111111111111111111111111111111111111112",
+  "poolMintSymbol": "wSOL",
+  "symbolicRate": {
+    "usdPerSol": 500,
+    "penPerUsd": 3.75
   },
-  "shareMint": "Aw1WKsFHSrx3a7NGP2Yid4BUruXmnLELDFi26ghaC4v"
+  "oracle": "QKfofRUmouP49NxEqJAC2d5J6WA3knKXEma7cXUdnLP",
+  "serverAdmin": "AEiP9Q46yyEY1Q5H96AaxLJY9NbeP9jMVHDi8bT2j2q9",
+  "pool": "6oaXg9by14Pfw432nyRTUhbWY6o4bTfZVqxkLC8HBG85",
+  "vault": "GUKoQiFn6ERDw7ksq4NRx8mmz1bZQxu8Lo9GYp6nyWfE",
+  "shareMint": "Doj29Dpq7qQC2hjVHmxSJPztKQiU3hng9EEyL8iRZa3K",
+  "legacy": [
+    {
+      "note": "Primer fondo (admin = billetera de despliegue). Ya no lo usa la app.",
+      "admin": "BCzooQTzigLQAeSXNKpM1y85AiEyx68wfYzhWaL3DSWW",
+      "pool": "HwWVSLbxVMggSBV9NTEvK6d7yNpuqNQdjPKpt2FNRWAh",
+      "vault": "DUCyKgyYrzEtJcJT47Vt8VKvc34uTpa6RYc7Vbi6yYdB",
+      "demoMerchant": "DqZjJV8kLT8hL2YtpAdMSiHMhhXUfzAY1zsBfkRDtsoC",
+      "demoAdvance": "86xpY7Ubi1HNHNEeTXTei4jP4c8jaAiQUs1Fg8sRAu2T"
+    },
+    {
+      "note": "Fondo en USDC de prueba (MVP anterior). Ya no lo usa la app.",
+      "admin": "EJwfdw3UNBBKGcpRgPggpQvNUUwofMubf68wS8EMTBvN",
+      "pool": "39HUzvVtKg476QAMBURyaDwZJXyEuZfrNUshF7znawJ6",
+      "vault": "9HXZo1DVTpwFMPVpBTBpCmnrzuCCscy33LUCwcqGQ6C7",
+      "usdcMint": "7v5noXNcyw5zbxWnivE75FhYLDcZNNREHkC3Bo41bLkz",
+      "shareMint": "Aw1WKsFHSrx3a7NGP2Yid4BUruXmnLELDFi26ghaC4v"
+    }
+  ]
 }
