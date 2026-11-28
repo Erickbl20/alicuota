@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+/* Animaciones de la demo */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.toast-in { animation: toast-in 0.25s ease-out; }
+
+@keyframes row-in {
+  from { opacity: 0; transform: translateY(-6px); background-color: #ccfbf1; }
+  to { opacity: 1; transform: translateY(0); background-color: transparent; }
+}
+.row-in { animation: row-in 1.2s ease-out; }
+
+@keyframes pulse-up {
+  0% { color: #0f766e; transform: scale(1); }
+  30% { color: #0d9488; transform: scale(1.04); }
+  100% { color: inherit; transform: scale(1); }
+}
+.pulse-up { animation: pulse-up 1s ease-out; display: inline-block; }
+
+/* Boton de wallet acorde al color de acento */
+.wallet-adapter-button-trigger {
+  background-color: #0f766e !important;
+  border-radius: 0.75rem !important;
+  height: 40px !important;
+  font-size: 14px !important;
+}

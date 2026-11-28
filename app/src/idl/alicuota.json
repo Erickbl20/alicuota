@@ -1,0 +1,1010 @@
+{
+  "address": "3XRyZxWq4KxXbYySyESyv54PW833rWzfNex33aiLWKou",
+  "metadata": {
+    "name": "alicuota",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Alicuota: financiamiento basado en ventas verificadas"
+  },
+  "instructions": [
+    {
+      "name": "approve_advance",
+      "discriminator": [
+        140,
+        4,
+        64,
+        237,
+        171,
+        209,
+        144,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool"
+        },
+        {
+          "name": "merchant"
+        },
+        {
+          "name": "advance",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  100,
+                  118,
+                  97,
+                  110,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              },
+              {
+                "kind": "account",
+                "path": "merchant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "credit_limit",
+          "type": "u64"
+        },
+        {
+          "name": "max_credit_limit",
+          "type": "u64"
+        },
+        {
+          "name": "credit_growth_bps",
+          "type": "u16"
+        },
+        {
+          "name": "fee_bps",
+          "type": "u16"
+        },
+        {
+          "name": "retention_bps",
+          "type": "u16"
+        },
+        {
+          "name": "risk_score",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "close_advance",
+      "discriminator": [
+        134,
+        164,
+        90,
+        102,
+        108,
+        243,
+        193,
+        187
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "relations": [
+            "advance"
+          ]
+        },
+        {
+          "name": "advance",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "draw_advance",
+      "discriminator": [
+        202,
+        225,
+        45,
+        152,
+        59,
+        175,
+        243,
+        4
+      ],
+      "accounts": [
+        {
+          "name": "merchant",
+          "signer": true,
+          "relations": [
+            "advance"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "relations": [
+            "advance"
+          ]
+        },
+        {
+          "name": "advance",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  100,
+                  118,
+                  97,
+                  110,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              },
+              {
+                "kind": "account",
+                "path": "merchant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "merchant_token_account",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "fund_pool",
+      "discriminator": [
+        36,
+        57,
+        233,
+        176,
+        181,
+        20,
+        87,
+        159
+      ],
+      "accounts": [
+        {
+          "name": "funder",
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true
+        },
+        {
+          "name": "usdc_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "funder_token_account",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "initialize_pool",
+      "discriminator": [
+        95,
+        180,
+        10,
+        172,
+        84,
+        174,
+        232,
+        40
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "admin"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "Boveda del pool: cuenta de token cuya autoridad es el PDA del pool."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "oracle",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "record_sale",
+      "discriminator": [
+        224,
+        117,
+        233,
+        68,
+        233,
+        154,
+        0,
+        29
+      ],
+      "accounts": [
+        {
+          "name": "oracle",
+          "docs": [
+            "Solo la llave del oraculo registrada en el pool puede firmar."
+          ],
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "relations": [
+            "advance"
+          ]
+        },
+        {
+          "name": "advance",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  100,
+                  118,
+                  97,
+                  110,
+                  99,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              },
+              {
+                "kind": "account",
+                "path": "advance.merchant",
+                "account": "Advance"
+              }
+            ]
+          }
+        },
+        {
+          "name": "sale_receipt",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  97,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "advance"
+              },
+              {
+                "kind": "arg",
+                "path": "payment_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint",
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "operator_token_account",
+          "docs": [
+            "Cuenta USDC del operador, de donde sale el equivalente del marketplace_fee."
+          ],
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "payment_id",
+          "type": "u64"
+        },
+        {
+          "name": "sale_amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "set_oracle",
+      "discriminator": [
+        186,
+        128,
+        81,
+        104,
+        74,
+        79,
+        18,
+        224
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "pool"
+          ]
+        },
+        {
+          "name": "pool",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "new_oracle",
+          "type": "pubkey"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Advance",
+      "discriminator": [
+        66,
+        25,
+        217,
+        133,
+        38,
+        192,
+        224,
+        218
+      ]
+    },
+    {
+      "name": "Pool",
+      "discriminator": [
+        241,
+        154,
+        109,
+        4,
+        17,
+        177,
+        109,
+        188
+      ]
+    },
+    {
+      "name": "SaleReceipt",
+      "discriminator": [
+        114,
+        79,
+        236,
+        216,
+        212,
+        117,
+        80,
+        21
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "AdvanceDrawn",
+      "discriminator": [
+        207,
+        95,
+        88,
+        64,
+        17,
+        127,
+        211,
+        208
+      ]
+    },
+    {
+      "name": "AdvanceRepaid",
+      "discriminator": [
+        185,
+        191,
+        136,
+        90,
+        224,
+        95,
+        1,
+        197
+      ]
+    },
+    {
+      "name": "CreditLineOpened",
+      "discriminator": [
+        72,
+        103,
+        68,
+        151,
+        111,
+        168,
+        27,
+        89
+      ]
+    },
+    {
+      "name": "SaleRecorded",
+      "discriminator": [
+        142,
+        88,
+        165,
+        117,
+        120,
+        73,
+        169,
+        110
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "ZeroAmount",
+      "msg": "El monto debe ser mayor que cero"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidRetention",
+      "msg": "Retencion fuera de rango (1..=5000 bps)"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidFee",
+      "msg": "Comision fuera de rango (0..=3000 bps)"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidRiskScore",
+      "msg": "Puntaje de riesgo fuera de rango (0..=1000)"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidCreditLimit",
+      "msg": "Cupo invalido: el inicial debe ser > 0 y <= al maximo"
+    },
+    {
+      "code": 6005,
+      "name": "InvalidGrowth",
+      "msg": "Crecimiento del cupo fuera de rango (0..=5000 bps)"
+    },
+    {
+      "code": 6006,
+      "name": "ExceedsCreditLimit",
+      "msg": "El monto supera el cupo disponible"
+    },
+    {
+      "code": 6007,
+      "name": "OutstandingDebt",
+      "msg": "La linea tiene deuda pendiente"
+    },
+    {
+      "code": 6008,
+      "name": "InsufficientLiquidity",
+      "msg": "El pool no tiene liquidez suficiente"
+    },
+    {
+      "code": 6009,
+      "name": "MathOverflow",
+      "msg": "Desbordamiento aritmetico"
+    }
+  ],
+  "types": [
+    {
+      "name": "Advance",
+      "docs": [
+        "Linea de credito de una tienda. Una por tienda."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "merchant",
+            "type": "pubkey"
+          },
+          {
+            "name": "credit_limit",
+            "docs": [
+              "Cupo vigente. Sube con cada pago verificado hasta `max_credit_limit`."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "max_credit_limit",
+            "type": "u64"
+          },
+          {
+            "name": "credit_growth_bps",
+            "docs": [
+              "Cuanto sube el cupo por cada pago verificado, en bps del monto del pago."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "principal",
+            "docs": [
+              "Capital retirado acumulado."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "docs": [
+              "Comisiones acumuladas."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_due",
+            "docs": [
+              "principal + fee"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "repaid",
+            "type": "u64"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "retention_bps",
+            "type": "u16"
+          },
+          {
+            "name": "risk_score",
+            "docs": [
+              "Puntaje de riesgo off-chain en decimas (61.1 -> 611). Queda on-chain para auditoria."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "sales_count",
+            "type": "u32"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "AdvanceStatus"
+              }
+            }
+          },
+          {
+            "name": "approved_at",
+            "type": "i64"
+          },
+          {
+            "name": "last_draw_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AdvanceDrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "advance",
+            "type": "pubkey"
+          },
+          {
+            "name": "merchant",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "outstanding",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AdvanceRepaid",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "advance",
+            "type": "pubkey"
+          },
+          {
+            "name": "merchant",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_repaid",
+            "type": "u64"
+          },
+          {
+            "name": "sales_count",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AdvanceStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Approved"
+          },
+          {
+            "name": "Active"
+          },
+          {
+            "name": "Repaid"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreditLineOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "advance",
+            "type": "pubkey"
+          },
+          {
+            "name": "merchant",
+            "type": "pubkey"
+          },
+          {
+            "name": "credit_limit",
+            "type": "u64"
+          },
+          {
+            "name": "max_credit_limit",
+            "type": "u64"
+          },
+          {
+            "name": "retention_bps",
+            "type": "u16"
+          },
+          {
+            "name": "risk_score",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pool",
+      "docs": [
+        "Fondo de inversores en USDC. Uno por administrador."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "docs": [
+              "Quien abre lineas de credito y rota el oraculo."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "oracle",
+            "docs": [
+              "Operador/backend: verifica pagos de Mercado Pago y deposita en USDC",
+              "el equivalente del `marketplace_fee` cobrado en soles."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "usdc_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_deposited",
+            "type": "u64"
+          },
+          {
+            "name": "total_deployed",
+            "type": "u64"
+          },
+          {
+            "name": "total_collected",
+            "type": "u64"
+          },
+          {
+            "name": "active_advances",
+            "type": "u32"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SaleReceipt",
+      "docs": [
+        "Recibo de un pago verificado. Su existencia impide registrar dos veces el mismo pago."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "advance",
+            "type": "pubkey"
+          },
+          {
+            "name": "payment_id",
+            "docs": [
+              "ID del pago en Mercado Pago."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "sale_amount",
+            "docs": [
+              "Monto del pago convertido a USDC (unidades base, 6 decimales)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "retained",
+            "type": "u64"
+          },
+          {
+            "name": "credit_limit_after",
+            "type": "u64"
+          },
+          {
+            "name": "recorded_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SaleRecorded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "advance",
+            "type": "pubkey"
+          },
+          {
+            "name": "payment_id",
+            "type": "u64"
+          },
+          {
+            "name": "sale_amount",
+            "type": "u64"
+          },
+          {
+            "name": "retained",
+            "type": "u64"
+          },
+          {
+            "name": "repaid",
+            "type": "u64"
+          },
+          {
+            "name": "outstanding",
+            "type": "u64"
+          },
+          {
+            "name": "credit_limit",
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ],
+  "constants": [
+    {
+      "name": "ADVANCE_SEED",
+      "type": "bytes",
+      "value": "[97, 100, 118, 97, 110, 99, 101]"
+    },
+    {
+      "name": "POOL_SEED",
+      "type": "bytes",
+      "value": "[112, 111, 111, 108]"
+    },
+    {
+      "name": "SALE_SEED",
+      "type": "bytes",
+      "value": "[115, 97, 108, 101]"
+    },
+    {
+      "name": "VAULT_SEED",
+      "type": "bytes",
+      "value": "[118, 97, 117, 108, 116]"
+    }
+  ]
+}

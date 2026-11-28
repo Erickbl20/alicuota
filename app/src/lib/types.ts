@@ -1,0 +1,50 @@
+/** Montos en unidades base de USDC (6 decimales), como en la cadena. */
+export type PoolData = {
+  address: string;
+  totalDeposited: number;
+  totalDeployed: number;
+  totalCollected: number;
+  activeAdvances: number;
+  vaultBalance: number;
+};
+
+export type AdvanceStatus = "approved" | "active" | "repaid";
+
+export type AdvanceData = {
+  address: string;
+  merchant: string;
+  creditLimit: number;
+  maxCreditLimit: number;
+  creditGrowthBps: number;
+  principal: number;
+  fee: number;
+  totalDue: number;
+  repaid: number;
+  feeBps: number;
+  retentionBps: number;
+  riskScore: number;
+  salesCount: number;
+  status: AdvanceStatus;
+};
+
+export type PaymentStatus = "pending" | "verified" | "duplicate" | "invalid_signature" | "failed";
+
+export type Payment = {
+  id: string;
+  mp_payment_id: string;
+  store_id: string;
+  amount_pen: number;
+  /** USDC (no unidades base) retenido en este pago. */
+  retained_usdc: number;
+  tx_signature: string | null;
+  status: PaymentStatus;
+  created_at: string;
+};
+
+export function outstanding(a: AdvanceData) {
+  return Math.max(0, a.totalDue - a.repaid);
+}
+
+export function available(a: AdvanceData) {
+  return Math.max(0, a.creditLimit - outstanding(a));
+}

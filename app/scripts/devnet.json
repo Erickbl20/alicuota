@@ -1,0 +1,18 @@
+{
+  "cluster": "devnet",
+  "programId": "3XRyZxWq4KxXbYySyESyv54PW833rWzfNex33aiLWKou",
+  "admin": "BCzooQTzigLQAeSXNKpM1y85AiEyx68wfYzhWaL3DSWW",
+  "oracle": "QKfofRUmouP49NxEqJAC2d5J6WA3knKXEma7cXUdnLP",
+  "demoMerchant": "DqZjJV8kLT8hL2YtpAdMSiHMhhXUfzAY1zsBfkRDtsoC",
+  "usdcMint": "7v5noXNcyw5zbxWnivE75FhYLDcZNNREHkC3Bo41bLkz",
+  "pool": "HwWVSLbxVMggSBV9NTEvK6d7yNpuqNQdjPKpt2FNRWAh",
+  "vault": "DUCyKgyYrzEtJcJT47Vt8VKvc34uTpa6RYc7Vbi6yYdB",
+  "demoAdvance": "86xpY7Ubi1HNHNEeTXTei4jP4c8jaAiQUs1Fg8sRAu2T",
+  "payments": {
+    "1324000101": "5WhKk6zPS68Dt4XY8kRtR5Ss4nvc1RwchWyebmHu9mQT4KGTA8ghRYCjN56LZaUYczY2QwnsKdUMFQHChvuor8fk",
+    "1324000102": "2SbaGMzJXkkPRoFDBCUcLqHzQkGs5c8CTw65PTAgYzTX7gYG5fNS8CmnccXZcQEwvB1ELeKVocU43N7yt345iaq3",
+    "1324000103": "2Bp3xx5ZTDv2rtudzKLbZtoRNNJSYMqVevi8W7wcEb6voT8rCLE1BC44uxXMfVHMAeEpNTrmSVaSzvcv5kHD2bGz",
+    "1324000104": "4cj6UQyJptdH4N2rYZN9pADCJLwyQgZE5S15eqphMY5n9YHCUhnDpHr72uiySfhZAk4ZgdMThKjyT3k99hRh4ym",
+    "1324000105": "5qU2on55HYjwHE93fLA2ytfUz6TKaePg4ha3r2ES6QZPPkof6cLczJbZBQV1BHAEJUMgFkZHtk4t9t8zwgAHtgF3"
+  }
+}
