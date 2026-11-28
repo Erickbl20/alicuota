@@ -92,7 +92,7 @@ export default function InvestorStores({ mockOnly = false }: { mockOnly?: boolea
       <Card className="overflow-hidden p-0">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
           <h2 className="font-semibold text-slate-900">{mockOnly ? tr("Tiendas de ejemplo (mockup)", "Sample stores (mockup)") : tr("Tiendas del fondo", "Pool stores")}</h2>
-          <Link href="/tienda/alta" className="text-sm text-teal-800 hover:underline">{tr("+ Alta de tienda", "+ Add store")}</Link>
+          <Link href="/tienda/crear" className="text-sm text-teal-800 hover:underline">{tr("+ Crear tienda", "+ Create store")}</Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">

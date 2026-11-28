@@ -71,7 +71,7 @@ const STEPS_ES: Steps = {
     ["Tu participación sube", "Con cada comisión sube el valor de cada participación. Retiras cuando hay liquidez, con tu ganancia."],
   ],
   tienda: [
-    ["Te das de alta", "Analizamos 90 días de ventas y calculamos tu puntaje. Si apruebas, abrimos tu línea en Solana."],
+    ["Creas tu tienda", "Analizamos 90 días de ventas y calculamos tu puntaje. Si apruebas, abrimos tu línea en Solana."],
     ["Retiras SOL", "Retiras hasta tu disponible y llega como SOL a tu wallet. Cada retiro tiene una comisión del 5 %."],
     ["Se paga sola", "Cada venta verificada descuenta un porcentaje (la alícuota) de tu deuda y sube tu cupo."],
   ],
@@ -84,7 +84,7 @@ const STEPS_EN: Steps = {
     ["Your shares grow", "Every fee raises the value of each share. Withdraw whenever there's liquidity, with your earnings."],
   ],
   tienda: [
-    ["You sign up", "We analyze 90 days of sales and compute your score. If approved, we open your credit line on Solana."],
+    ["You create your store", "We analyze 90 days of sales and compute your score. If approved, we open your credit line on Solana."],
     ["You withdraw SOL", "Withdraw up to your available amount and receive it as SOL in your wallet. Each withdrawal has a 5% fee."],
     ["It repays itself", "Each verified sale deducts a percentage (the alícuota) from your debt and raises your credit limit."],
   ],

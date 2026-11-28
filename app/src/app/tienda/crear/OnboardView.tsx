@@ -47,7 +47,7 @@ export default function OnboardView() {
     try {
       setResult(await callFunction<Result>("onboard-store", { name, wallet: publicKey.toBase58(), profile }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : tr("No se pudo dar de alta", "Sign-up failed"));
+      setError(err instanceof Error ? err.message : tr("No se pudo crear la tienda", "Could not create the store"));
     } finally {
       setBusy(false);
     }
@@ -56,10 +56,10 @@ export default function OnboardView() {
   return (
     <>
       <PageTitle
-        title={tr("Alta de tienda", "Store sign-up")}
+        title={tr("Crear tienda", "Create store")}
         subtitle={tr(
-          "Conectamos tu historial de pagos, calculamos tu puntaje y, si apruebas, abrimos tu línea en Solana.",
-          "We connect your payment history, calculate your score and, if you pass, open your credit line on Solana.",
+          "Crea tu tienda con tu wallet: conectamos tu historial de pagos, calculamos tu puntaje y, si apruebas, abrimos tu línea en Solana.",
+          "Create your store with your wallet: we connect your payment history, calculate your score and, if you pass, open your credit line on Solana.",
         )}
       />
 
@@ -119,7 +119,7 @@ export default function OnboardView() {
                 ? tr("Analizando 90 días de ventas…", "Analyzing 90 days of sales…")
                 : !publicKey
                   ? tr("Conecta tu wallet", "Connect your wallet")
-                  : tr("Dar de alta", "Sign up")}
+                  : tr("Crear tienda", "Create store")}
             </button>
             <p className="text-xs text-slate-500">
               {tr(

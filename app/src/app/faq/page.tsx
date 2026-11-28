@@ -102,10 +102,10 @@ function sections(tr: Tr): { title: string; items: QA[] }[] {
       title: tr("Tiendas", "Stores"),
       items: [
         {
-          q: tr("¿Qué es “dar de alta” mi tienda?", "What does “signing up” my store mean?"),
+          q: tr("¿Qué significa crear mi tienda?", "What does creating my store mean?"),
           a: tr(
-            "Registrarla en Alícuota con tu wallet. La tienda sigue siendo tuya; solo tu wallet puede retirar.",
-            "Registering it on Alícuota with your wallet. The store is still yours; only your wallet can draw funds.",
+            "Registrarla en Alícuota con tu wallet: analizamos su historial, calculamos su puntaje y, si aprueba, abrimos su línea. La tienda sigue siendo tuya; solo tu wallet puede retirar.",
+            "Registering it on Alícuota with your wallet: we analyze its history, calculate its score and, if it qualifies, open its credit line. The store is still yours; only your wallet can draw funds.",
           ),
         },
         {
@@ -201,12 +201,12 @@ export default async function Page() {
         <p className="mt-8 text-sm text-slate-600">
           ¿Listo para probar?{" "}
           <Link className="font-medium text-teal-800 underline" href="/inversor">Invierte</Link> o{" "}
-          <Link className="font-medium text-teal-800 underline" href="/tienda/alta">da de alta tu tienda</Link>.
+          <Link className="font-medium text-teal-800 underline" href="/tienda/crear">crea tu tienda</Link>.
         </p>,
         <p className="mt-8 text-sm text-slate-600">
           Ready to try it?{" "}
           <Link className="font-medium text-teal-800 underline" href="/inversor">Invest</Link> or{" "}
-          <Link className="font-medium text-teal-800 underline" href="/tienda/alta">sign up your store</Link>.
+          <Link className="font-medium text-teal-800 underline" href="/tienda/crear">create your store</Link>.
         </p>,
       )}
     </>

@@ -47,8 +47,8 @@ export default async function Page() {
       <InvestorStores mockOnly />
       <p className="mt-6 text-sm text-slate-600">
         {tr("¿Quieres probar con tu propia tienda? ", "Want to try it with your own store? ")}
-        <Link className="font-medium text-teal-800 underline" href="/tienda/alta">
-          {tr("Dala de alta", "Sign it up")}
+        <Link className="font-medium text-teal-800 underline" href="/tienda/crear">
+          {tr("Crea tu tienda", "Create your store")}
         </Link>
         {tr(" con tu wallet de Phantom en devnet.", " with your Phantom wallet on devnet.")}
       </p>

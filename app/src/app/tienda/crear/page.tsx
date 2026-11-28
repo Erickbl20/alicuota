@@ -4,7 +4,7 @@ import OnboardView from "./OnboardView";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { tr } = await getTr();
-  return { title: tr("Alta de tienda · Alícuota", "Store sign-up · Alícuota") };
+  return { title: tr("Crear tienda · Alícuota", "Create store · Alícuota") };
 }
 
 export default function Page() {

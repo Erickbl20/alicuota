@@ -253,18 +253,23 @@ export default function StoreView() {
       {error && <div className="mb-6"><Notice kind="error">{error}</Notice></div>}
       {storeLoaded && !store && (
         <div className="space-y-6">
-          <Notice>
-            {tr(
-              <>
-                Tu wallet ({shortKey(wallet.publicKey.toBase58())}) todavía no tiene una tienda.{" "}
-                <Link className="font-medium underline" href="/tienda/alta">Dala de alta aquí</Link>: analizamos 90 días de ventas y, si apruebas, abrimos tu línea en Solana.
-              </>,
-              <>
-                Your wallet ({shortKey(wallet.publicKey.toBase58())}) doesn&apos;t have a store yet.{" "}
-                <Link className="font-medium underline" href="/tienda/alta">Sign it up here</Link>: we analyze 90 days of sales and, if you qualify, we open your line on Solana.
-              </>,
-            )}
-          </Notice>
+          <section className="rounded-2xl border border-teal-200 bg-teal-50 p-6">
+            <p className="text-sm text-teal-900">
+              {tr(
+                `Tu wallet (${shortKey(wallet.publicKey.toBase58())}) todavía no tiene una tienda.`,
+                `Your wallet (${shortKey(wallet.publicKey.toBase58())}) doesn't have a store yet.`,
+              )}
+            </p>
+            <Link href="/tienda/crear" className={buttonClass + " mt-3 px-6 py-3 text-base"}>
+              {tr("Crear mi tienda", "Create my store")}
+            </Link>
+            <p className="mt-3 text-sm text-slate-600">
+              {tr(
+                "Toma unos segundos: analizamos 90 días de ventas, calculamos tu puntaje y, si apruebas, abrimos tu línea de crédito en Solana.",
+                "It takes a few seconds: we analyze 90 days of sales, calculate your score and, if you qualify, open your credit line on Solana.",
+              )}
+            </p>
+          </section>
           <HowItWorks role="tienda" />
         </div>
       )}
