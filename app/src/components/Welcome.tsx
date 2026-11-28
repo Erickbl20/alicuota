@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { FAUCET_URL } from "@/lib/config";
 
 const WalletMultiButton = dynamic(
@@ -16,7 +17,8 @@ export function Welcome({ role }: { role: "inversor" | "tienda" }) {
         Conecta tu wallet (Phantom en devnet) para {role === "inversor" ? "invertir y ver tu posición" : "ver y operar tu tienda"}
       </h2>
       <p className="mt-1 text-sm text-slate-600">
-        Solo verás tu propia información. Todo ocurre en la red de prueba de Solana: el SOL de devnet no tiene valor real.
+        Solo verás tu propia información. Todo ocurre en la red de prueba de Solana: el SOL de devnet no tiene valor real.{" "}
+        <Link className="font-medium text-teal-800 underline" href="/faq">Preguntas frecuentes</Link>
       </p>
       <div className="mt-4">
         <WalletMultiButton />
@@ -59,7 +61,10 @@ const STEPS = {
 export function HowItWorks({ role }: { role: "inversor" | "tienda" }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="font-semibold text-slate-900">¿Cómo funciona?</h2>
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="font-semibold text-slate-900">¿Cómo funciona?</h2>
+        <Link className="text-sm font-medium text-teal-800 hover:underline" href="/faq">Más preguntas →</Link>
+      </div>
       <ol className="mt-3 grid gap-3 sm:grid-cols-3">
         {STEPS[role].map(([title, text], i) => (
           <li key={title} className="text-sm text-slate-600">
