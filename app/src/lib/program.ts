@@ -250,13 +250,17 @@ export async function drawAdvance(connection: Connection, wallet: AnchorWallet, 
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /** Mensaje claro para errores de transaccion (red, rechazo en Phantom o reglas del programa). */
-export function txErrorMessage(err: unknown, fallback = "Error"): string {
+export function txErrorMessage(err: unknown, fallback = "Error", lang: "es" | "en" = "es"): string {
+  const en = lang === "en";
   const msg = err instanceof Error ? err.message : String(err ?? fallback);
   if (/blockhash not found|block height exceeded|expired/i.test(msg)) {
-    return "La red de devnet no alcanzó a ver la transacción a tiempo. Vuelve a intentarlo y aprueba en Phantom sin demorar.";
+    return en
+      ? "The devnet network didn't see the transaction in time. Try again and approve in Phantom right away."
+      : "La red de devnet no alcanzó a ver la transacción a tiempo. Vuelve a intentarlo y aprueba en Phantom sin demorar.";
   }
-  if (/user rejected|rejected the request/i.test(msg)) return "Cancelaste la firma en Phantom.";
-  if (/insufficient (funds|lamports)|0x1\b/i.test(msg)) return "No tienes SOL suficiente para el monto más las comisiones.";
+  if (/user rejected|rejected the request/i.test(msg)) return en ? "You cancelled the signature in Phantom." : "Cancelaste la firma en Phantom.";
+  if (/insufficient (funds|lamports)|0x1\b/i.test(msg))
+    return en ? "You don't have enough SOL for the amount plus fees." : "No tienes SOL suficiente para el monto más las comisiones.";
   const anchor = msg.match(/Error Message: ([^.]+)/);
   if (anchor) return anchor[1];
   return msg.length > 220 ? `${msg.slice(0, 220)}…` : msg;

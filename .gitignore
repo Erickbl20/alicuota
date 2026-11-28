@@ -13,3 +13,7 @@ supabase/.branches
 # env files
 .env*
 !.env.example
+
+# Python
+__pycache__/
+*.pyc

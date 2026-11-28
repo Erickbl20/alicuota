@@ -1,0 +1,16 @@
+{
+  "name": "alicuota-monorepo",
+  "private": true,
+  "description": "Alícuota: línea de crédito para tiendas que cobran con Mercado Pago, financiada por un fondo de inversores en Solana",
+  "license": "MIT",
+  "scripts": {
+    "dev": "npm --prefix app run dev",
+    "build": "npm --prefix app run build",
+    "lint": "npm --prefix app run lint",
+    "install:app": "npm --prefix app install",
+    "build:program": "anchor build",
+    "test:program": "cargo test",
+    "audit": "node app/scripts/audit.mjs",
+    "functions:deploy": "supabase functions deploy mp-webhook onboard-store simulate-sale record-activity"
+  }
+}

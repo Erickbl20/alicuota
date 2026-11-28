@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useState } from "react";
+import { useLang } from "@/i18n/client";
 import { explorerTx } from "@/lib/config";
 
 type Toast = { id: number; text: string; kind: "ok" | "error" | "info"; signature?: string };
@@ -15,6 +16,7 @@ export function useToast() {
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const { tr } = useLang();
 
   const push = useCallback<ToastFn>((text, opts) => {
     const id = Date.now() + Math.random();
@@ -48,7 +50,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 target="_blank"
                 rel="noreferrer"
               >
-                Ver en Solana Explorer ↗
+                {tr("Ver en Solana Explorer ↗", "View on Solana Explorer ↗")}
               </a>
             )}
           </div>

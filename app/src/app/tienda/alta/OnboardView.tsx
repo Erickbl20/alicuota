@@ -6,6 +6,7 @@ import { useState } from "react";
 import { DecisionBadge, FactorBars, scoreColor } from "@/components/Score";
 import { Card, Notice, PageTitle, buttonClass, inputClass } from "@/components/ui";
 import { explorerTx } from "@/lib/config";
+import { useLang } from "@/i18n/client";
 import { callFunction } from "@/lib/data";
 import { shortKey } from "@/lib/format";
 
@@ -22,14 +23,15 @@ type Result = {
 };
 
 const PROFILES = [
-  { value: "buena", label: "Buena", hint: "Mucho volumen, estable, pocos reembolsos" },
-  { value: "normal", label: "Normal", hint: "Volumen medio, algo irregular" },
-  { value: "mala", label: "Mala", hint: "Poco volumen, volátil, muchos contracargos" },
-  { value: "azar", label: "Al azar", hint: "Que lo decida la suerte" },
+  { value: "buena", label: "Buena", hint: "Mucho volumen, estable, pocos reembolsos", labelEn: "Good", hintEn: "High volume, stable, few refunds" },
+  { value: "normal", label: "Normal", hint: "Volumen medio, algo irregular", labelEn: "Average", hintEn: "Medium volume, somewhat irregular" },
+  { value: "mala", label: "Mala", hint: "Poco volumen, volátil, muchos contracargos", labelEn: "Poor", hintEn: "Low volume, volatile, many chargebacks" },
+  { value: "azar", label: "Al azar", hint: "Que lo decida la suerte", labelEn: "Random", hintEn: "Let luck decide" },
 ];
 
 export default function OnboardView() {
   const { publicKey } = useWallet();
+  const { tr } = useLang();
   const [name, setName] = useState("");
   const [profile, setProfile] = useState("buena");
   const [busy, setBusy] = useState(false);
@@ -45,7 +47,7 @@ export default function OnboardView() {
     try {
       setResult(await callFunction<Result>("onboard-store", { name, wallet: publicKey.toBase58(), profile }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo dar de alta");
+      setError(err instanceof Error ? err.message : tr("No se pudo dar de alta", "Sign-up failed"));
     } finally {
       setBusy(false);
     }
@@ -54,8 +56,11 @@ export default function OnboardView() {
   return (
     <>
       <PageTitle
-        title="Alta de tienda"
-        subtitle="Conectamos tu historial de pagos, calculamos tu puntaje y, si apruebas, abrimos tu línea en Solana."
+        title={tr("Alta de tienda", "Store sign-up")}
+        subtitle={tr(
+          "Conectamos tu historial de pagos, calculamos tu puntaje y, si apruebas, abrimos tu línea en Solana.",
+          "We connect your payment history, calculate your score and, if you pass, open your credit line on Solana.",
+        )}
       />
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -63,27 +68,27 @@ export default function OnboardView() {
           <form onSubmit={onSubmit} className="space-y-4">
             <div>
               <label htmlFor="nombre" className="block text-sm font-medium text-slate-700">
-                Nombre de la tienda
+                {tr("Nombre de la tienda", "Store name")}
               </label>
               <input
                 id="nombre"
                 className={inputClass + " mt-1"}
                 value={name}
                 maxLength={60}
-                placeholder="Ej. Kawsay Hogar"
+                placeholder={tr("Ej. Kawsay Hogar", "E.g. Kawsay Hogar")}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
 
             <div>
-              <p className="text-sm font-medium text-slate-700">Wallet de la tienda (devnet)</p>
+              <p className="text-sm font-medium text-slate-700">{tr("Wallet de la tienda (devnet)", "Store wallet (devnet)")}</p>
               <p className="mt-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-mono text-sm text-slate-800">
-                {publicKey ? shortKey(publicKey.toBase58(), 6) : "Conecta Phantom arriba a la derecha"}
+                {publicKey ? shortKey(publicKey.toBase58(), 6) : tr("Conecta Phantom arriba a la derecha", "Connect Phantom at the top right")}
               </p>
             </div>
 
             <fieldset>
-              <legend className="text-sm font-medium text-slate-700">Historial de ventas simulado (90 días)</legend>
+              <legend className="text-sm font-medium text-slate-700">{tr("Historial de ventas simulado (90 días)", "Simulated sales history (90 days)")}</legend>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {PROFILES.map((p) => (
                   <label
@@ -100,8 +105,8 @@ export default function OnboardView() {
                       onChange={() => setProfile(p.value)}
                       className="sr-only"
                     />
-                    <span className="font-medium text-slate-900">{p.label}</span>
-                    <span className="block text-xs text-slate-500">{p.hint}</span>
+                    <span className="font-medium text-slate-900">{tr(p.label, p.labelEn)}</span>
+                    <span className="block text-xs text-slate-500">{tr(p.hint, p.hintEn)}</span>
                   </label>
                 ))}
               </div>
@@ -110,11 +115,17 @@ export default function OnboardView() {
             {error && <Notice kind="error">{error}</Notice>}
 
             <button className={buttonClass + " w-full"} disabled={busy || !publicKey || name.trim().length < 2}>
-              {busy ? "Analizando 90 días de ventas…" : !publicKey ? "Conecta tu wallet" : "Dar de alta"}
+              {busy
+                ? tr("Analizando 90 días de ventas…", "Analyzing 90 days of sales…")
+                : !publicKey
+                  ? tr("Conecta tu wallet", "Connect your wallet")
+                  : tr("Dar de alta", "Sign up")}
             </button>
             <p className="text-xs text-slate-500">
-              Demo: el historial se genera al azar según el perfil. Si apruebas, te enviamos 0,01 SOL de
-              devnet para comisiones.
+              {tr(
+                "Demo: el historial se genera al azar según el perfil. Si apruebas, te enviamos 0,01 SOL de devnet para comisiones.",
+                "Demo: the history is randomly generated based on the profile. If you pass, we send you 0.01 devnet SOL for fees.",
+              )}
             </p>
           </form>
         </Card>
@@ -122,50 +133,68 @@ export default function OnboardView() {
         <Card>
           {!result ? (
             <div className="text-sm text-slate-600">
-              <h2 className="font-semibold text-slate-900">Cómo calculamos tu puntaje</h2>
+              <h2 className="font-semibold text-slate-900">{tr("Cómo calculamos tu puntaje", "How we calculate your score")}</h2>
               <ul className="mt-3 space-y-1.5">
-                <li>• <b>Volumen</b> de ventas de los últimos 30 días (25 %)</li>
-                <li>• <b>Frecuencia</b>: ventas por día (15 %)</li>
-                <li>• <b>Estabilidad</b> semana a semana (15 %)</li>
-                <li>• Tasa de <b>reembolsos</b> (20 %)</li>
-                <li>• Tasa de <b>contracargos</b> (25 %)</li>
+                <li>• {tr(<><b>Volumen</b> de ventas de los últimos 30 días (25 %)</>, <>Sales <b>volume</b> over the last 30 days (25%)</>)}</li>
+                <li>• {tr(<><b>Frecuencia</b>: ventas por día (15 %)</>, <><b>Frequency</b>: sales per day (15%)</>)}</li>
+                <li>• {tr(<><b>Estabilidad</b> semana a semana (15 %)</>, <>Week-over-week <b>stability</b> (15%)</>)}</li>
+                <li>• {tr(<>Tasa de <b>reembolsos</b> (20 %)</>, <><b>Refund</b> rate (20%)</>)}</li>
+                <li>• {tr(<>Tasa de <b>contracargos</b> (25 %)</>, <><b>Chargeback</b> rate (25%)</>)}</li>
               </ul>
-              <p className="mt-3">80 o más: cupo alto · 50 a 79: cupo inicial · menos de 50: rechazada.</p>
+              <p className="mt-3">
+                {tr(
+                  "80 o más: cupo alto · 50 a 79: cupo inicial · menos de 50: rechazada.",
+                  "80 or more: high credit limit · 50 to 79: starter credit limit · below 50: rejected.",
+                )}
+              </p>
             </div>
           ) : (
             <div>
               <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-slate-900">Resultado</h2>
+                <h2 className="font-semibold text-slate-900">{tr("Resultado", "Result")}</h2>
                 <DecisionBadge decision={result.decision} />
               </div>
               <p className={`mt-2 text-5xl font-semibold tabular-nums ${scoreColor(result.score)}`}>
                 {result.score.toFixed(1)}
               </p>
-              <p className="text-xs text-slate-500">Puntaje de riesgo · perfil {result.profile}</p>
+              <p className="text-xs text-slate-500">
+                {tr("Puntaje de riesgo · perfil", "Risk score · profile")}{" "}
+                {tr(result.profile, PROFILES.find((p) => p.value === result.profile)?.labelEn.toLowerCase() ?? result.profile)}
+              </p>
               <div className="mt-4">
                 <FactorBars factors={result.factors} />
               </div>
               {result.decision === "approved" ? (
                 <div className="mt-5 space-y-2 text-sm">
                   <p>
-                    Línea abierta: <b>{result.credit_limit_sol} SOL</b> (crece hasta {result.max_credit_limit_sol} SOL; simbólico ≈ US$ {((result.credit_limit_sol ?? 0) * 500).toLocaleString("es-PE")}) ·
-                    alícuota {(result.retention_bps ?? 0) / 100}% por venta.
+                    {tr(
+                      <>
+                        Línea abierta: <b>{result.credit_limit_sol} SOL</b> (crece hasta {result.max_credit_limit_sol} SOL; simbólico ≈ US$ {((result.credit_limit_sol ?? 0) * 500).toLocaleString("es-PE")}) ·
+                        alícuota {(result.retention_bps ?? 0) / 100}% por venta.
+                      </>,
+                      <>
+                        Credit line opened: <b>{result.credit_limit_sol} SOL</b> (grows up to {result.max_credit_limit_sol} SOL; symbolic ≈ US$ {((result.credit_limit_sol ?? 0) * 500).toLocaleString("en-US")}) ·
+                        alícuota {(result.retention_bps ?? 0) / 100}% per sale.
+                      </>,
+                    )}
                   </p>
                   {result.signature && (
                     <a className="text-teal-800 underline" href={explorerTx(result.signature)} target="_blank" rel="noreferrer">
-                      Ver la apertura en Solana Explorer ↗
+                      {tr("Ver la apertura en Solana Explorer ↗", "View the opening on Solana Explorer ↗")}
                     </a>
                   )}
                   <div>
                     <Link href={`/tienda?store=${result.store_id}`} className={buttonClass + " mt-2"}>
-                      Ir a mi tienda
+                      {tr("Ir a mi tienda", "Go to my store")}
                     </Link>
                   </div>
                 </div>
               ) : (
                 <p className="mt-5 text-sm text-red-800">
-                  No abrimos línea: el historial muestra demasiado riesgo. Puedes volver a intentar con más ventas
-                  y menos contracargos.
+                  {tr(
+                    "No abrimos línea: el historial muestra demasiado riesgo. Puedes volver a intentar con más ventas y menos contracargos.",
+                    "We didn't open a credit line: the history shows too much risk. You can try again with more sales and fewer chargebacks.",
+                  )}
                 </p>
               )}
             </div>

@@ -1,8 +1,12 @@
+"use client";
+
+import { useLang } from "@/i18n/client";
 import { DECISION_LABEL, FACTOR_LABEL, type Decision } from "@/lib/data";
 
 export function DecisionBadge({ decision }: { decision: Decision }) {
+  const { lang } = useLang();
   const d = DECISION_LABEL[decision] ?? DECISION_LABEL.review;
-  return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${d.cls}`}>{d.label}</span>;
+  return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${d.cls}`}>{d.label[lang]}</span>;
 }
 
 export function scoreColor(score: number | null) {
@@ -14,6 +18,7 @@ export function scoreColor(score: number | null) {
 
 /** Barras 0..1 de cada factor del puntaje. */
 export function FactorBars({ factors }: { factors: Record<string, number> | null }) {
+  const { lang } = useLang();
   if (!factors) return null;
   return (
     <ul className="space-y-2">
@@ -22,7 +27,7 @@ export function FactorBars({ factors }: { factors: Record<string, number> | null
         return (
           <li key={k}>
             <div className="flex justify-between text-xs text-slate-600">
-              <span>{label}</span>
+              <span>{label[lang]}</span>
               <span className="tabular-nums">{Math.round(v * 100)}%</span>
             </div>
             <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">

@@ -13,10 +13,10 @@ export type ActivityRow = {
   occurred_at: string;
 };
 
-export const ACTIVITY_LABEL: Record<ActivityKind, { label: string; cls: string }> = {
-  deposit: { label: "Inversión", cls: "text-teal-800" },
-  withdraw: { label: "Retiro de inversión", cls: "text-emerald-700" },
-  draw: { label: "Retiro de tienda", cls: "text-indigo-700" },
+export const ACTIVITY_LABEL: Record<ActivityKind, { label: string; labelEn: string; cls: string }> = {
+  deposit: { label: "Inversión", labelEn: "Investment", cls: "text-teal-800" },
+  withdraw: { label: "Retiro de inversión", labelEn: "Investment withdrawal", cls: "text-emerald-700" },
+  draw: { label: "Retiro de tienda", labelEn: "Store draw", cls: "text-indigo-700" },
 };
 
 export async function fetchActivity(wallet: string, kinds?: ActivityKind[]): Promise<ActivityRow[]> {

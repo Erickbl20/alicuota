@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTitle } from "@/components/ui";
+import { getTr } from "@/i18n/server";
+import type { Tr } from "@/i18n/shared";
 
-export const metadata: Metadata = {
-  title: "Preguntas frecuentes · Alícuota",
-  description: "Respuestas simples sobre Alícuota: qué es, cómo invertir, cómo funciona tu tienda y cómo protegemos las ventas.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { tr } = await getTr();
+  return {
+    title: tr("Preguntas frecuentes · Alícuota", "FAQ · Alícuota"),
+    description: tr(
+      "Respuestas simples sobre Alícuota: qué es, cómo invertir, cómo funciona tu tienda y cómo protegemos las ventas.",
+      "Simple answers about Alícuota: what it is, how to invest, how your store works and how we protect sales.",
+    ),
+  };
+}
 
 type QA = { q: string; a: React.ReactNode };
 
@@ -15,99 +23,154 @@ const FAUCET = (
   </a>
 );
 
-const SECTIONS: { title: string; items: QA[] }[] = [
-  {
-    title: "General",
-    items: [
-      {
-        q: "¿Qué es Alícuota?",
-        a: "Una línea de crédito para tiendas que crece con cada venta verificada y se paga sola con un porcentaje de cada venta. La financia un fondo común de inversores en Solana.",
-      },
-      {
-        q: "¿Es dinero real?",
-        a: "No. Todo funciona en Solana devnet, la red de prueba. El SOL de devnet no tiene valor, y la tasa 1 SOL = US$ 500 es simbólica.",
-      },
-      {
-        q: "¿Qué wallet necesito?",
-        a: "Phantom (o Solflare) en modo Solana Devnet. Otras wallets pueden no ser compatibles con Solana.",
-      },
-      {
-        q: "¿Cómo consigo SOL de prueba?",
-        a: <>En {FAUCET}: eliges Devnet y pegas tu dirección. Tiene límites de uso; si te bloquea, espera unas horas.</>,
-      },
-    ],
-  },
-  {
-    title: "Inversores",
-    items: [
-      {
-        q: "¿Dónde queda mi dinero?",
-        a: "En la bóveda del fondo, una cuenta del programa. Nadie la controla a mano: solo sale por las reglas del programa.",
-      },
-      {
-        q: "¿Qué es el “Token desconocido” en Phantom?",
-        a: "Es tu comprobante de participación del fondo. Al retirar, lo cambias por SOL al valor del momento.",
-      },
-      {
-        q: "¿Cómo gano?",
-        a: "Cada tienda paga una comisión del 5 % al retirar. Esa comisión sube el valor de cada participación.",
-      },
-      {
-        q: "¿Por qué no puedo retirar todo?",
-        a: "Parte del fondo está prestada a tiendas. Puedes retirar la liquidez disponible, y el resto vuelve con sus ventas.",
-      },
-      {
-        q: "¿Puedo perder?",
-        a: "Sí: si una tienda no paga, el fondo pierde. En esta demo el valor del fondo todavía no descuenta los impagos.",
-      },
-    ],
-  },
-  {
-    title: "Tiendas",
-    items: [
-      {
-        q: "¿Qué es “dar de alta” mi tienda?",
-        a: "Registrarla en Alícuota con tu wallet. La tienda sigue siendo tuya; solo tu wallet puede retirar.",
-      },
-      {
-        q: "¿Cómo se calcula mi puntaje?",
-        a: "Con volumen, frecuencia, estabilidad, reembolsos y contracargos de los últimos 90 días (en la demo, un historial simulado).",
-      },
-      {
-        q: "¿Cómo pago mi deuda?",
-        a: "Sola: cada venta verificada descuenta un porcentaje (la alícuota) de tu deuda y sube tu cupo.",
-      },
-      {
-        q: "¿Puedo ser tienda e inversor a la vez?",
-        a: "Sí, con la misma wallet. Son roles independientes y la comisión que pagas como tienda se reparte entre todos los inversores.",
-      },
-    ],
-  },
-  {
-    title: "Seguridad",
-    items: [
-      {
-        q: "¿Cómo evitan ventas falsas?",
-        a: "Con tres capas: firma HMAC del webhook, un registro único por pago en la base de datos y un recibo por pago en Solana.",
-      },
-      {
-        q: "¿Qué es simulado?",
-        a: "Las ventas y su historial, la tasa SOL/US$ y el oráculo (centralizado). El programa, los movimientos de SOL y las reglas anti-fraude son reales.",
-      },
-      {
-        q: "Me sale “Blockhash not found” o “la transacción venció”",
-        a: "La red de prueba tardó. Vuelve a intentarlo y aprueba en Phantom sin demorar.",
-      },
-    ],
-  },
-];
+function sections(tr: Tr): { title: string; items: QA[] }[] {
+  return [
+    {
+      title: tr("General", "General"),
+      items: [
+        {
+          q: tr("¿Qué es Alícuota?", "What is Alícuota?"),
+          a: tr(
+            "Una línea de crédito para tiendas que crece con cada venta verificada y se paga sola con un porcentaje de cada venta. La financia un fondo común de inversores en Solana.",
+            "A credit line for stores that grows with every verified sale and repays itself with a percentage of each sale. It's funded by a shared pool of investors on Solana.",
+          ),
+        },
+        {
+          q: tr("¿Es dinero real?", "Is this real money?"),
+          a: tr(
+            "No. Todo funciona en Solana devnet, la red de prueba. El SOL de devnet no tiene valor, y la tasa 1 SOL = US$ 500 es simbólica.",
+            "No. Everything runs on Solana devnet, the test network. Devnet SOL has no value, and the 1 SOL = US$ 500 rate is symbolic.",
+          ),
+        },
+        {
+          q: tr("¿Qué wallet necesito?", "Which wallet do I need?"),
+          a: tr(
+            "Phantom (o Solflare) en modo Solana Devnet. Otras wallets pueden no ser compatibles con Solana.",
+            "Phantom (or Solflare) set to Solana Devnet. Other wallets may not support Solana.",
+          ),
+        },
+        {
+          q: tr("¿Cómo consigo SOL de prueba?", "How do I get test SOL?"),
+          a: tr(
+            <>En {FAUCET}: eliges Devnet y pegas tu dirección. Tiene límites de uso; si te bloquea, espera unas horas.</>,
+            <>At {FAUCET}: pick Devnet and paste your address. It has usage limits; if it blocks you, wait a few hours.</>,
+          ),
+        },
+      ],
+    },
+    {
+      title: tr("Inversores", "Investors"),
+      items: [
+        {
+          q: tr("¿Dónde queda mi dinero?", "Where does my money go?"),
+          a: tr(
+            "En la bóveda del fondo, una cuenta del programa. Nadie la controla a mano: solo sale por las reglas del programa.",
+            "Into the pool's vault, a program account. Nobody controls it by hand: funds only leave under the program's rules.",
+          ),
+        },
+        {
+          q: tr("¿Qué es el “Token desconocido” en Phantom?", "What is the “Unknown token” in Phantom?"),
+          a: tr(
+            "Es tu comprobante de participación del fondo. Al retirar, lo cambias por SOL al valor del momento.",
+            "It's your receipt for your pool shares. When you withdraw, you exchange it for SOL at the current value.",
+          ),
+        },
+        {
+          q: tr("¿Cómo gano?", "How do I earn?"),
+          a: tr(
+            "Cada tienda paga una comisión del 5 % al retirar. Esa comisión sube el valor de cada participación.",
+            "Each store pays a 5% fee when it draws funds. That fee raises the value of every share.",
+          ),
+        },
+        {
+          q: tr("¿Por qué no puedo retirar todo?", "Why can't I withdraw everything?"),
+          a: tr(
+            "Parte del fondo está prestada a tiendas. Puedes retirar la liquidez disponible, y el resto vuelve con sus ventas.",
+            "Part of the pool is lent out to stores. You can withdraw the available liquidity, and the rest comes back with their sales.",
+          ),
+        },
+        {
+          q: tr("¿Puedo perder?", "Can I lose money?"),
+          a: tr(
+            "Sí: si una tienda no paga, el fondo pierde. En esta demo el valor del fondo todavía no descuenta los impagos.",
+            "Yes: if a store doesn't repay, the pool takes the loss. In this demo the pool's value doesn't yet account for defaults.",
+          ),
+        },
+      ],
+    },
+    {
+      title: tr("Tiendas", "Stores"),
+      items: [
+        {
+          q: tr("¿Qué es “dar de alta” mi tienda?", "What does “signing up” my store mean?"),
+          a: tr(
+            "Registrarla en Alícuota con tu wallet. La tienda sigue siendo tuya; solo tu wallet puede retirar.",
+            "Registering it on Alícuota with your wallet. The store is still yours; only your wallet can draw funds.",
+          ),
+        },
+        {
+          q: tr("¿Cómo se calcula mi puntaje?", "How is my score calculated?"),
+          a: tr(
+            "Con volumen, frecuencia, estabilidad, reembolsos y contracargos de los últimos 90 días (en la demo, un historial simulado).",
+            "From volume, frequency, stability, refunds and chargebacks over the last 90 days (in the demo, a simulated history).",
+          ),
+        },
+        {
+          q: tr("¿Cómo pago mi deuda?", "How do I repay my debt?"),
+          a: tr(
+            "Sola: cada venta verificada descuenta un porcentaje (la alícuota) de tu deuda y sube tu cupo.",
+            "Automatically: each verified sale deducts a percentage (the alícuota) from your debt and raises your credit limit.",
+          ),
+        },
+        {
+          q: tr("¿Puedo ser tienda e inversor a la vez?", "Can I be a store and an investor at the same time?"),
+          a: tr(
+            "Sí, con la misma wallet. Son roles independientes y la comisión que pagas como tienda se reparte entre todos los inversores.",
+            "Yes, with the same wallet. The roles are independent, and the fee you pay as a store is shared among all investors.",
+          ),
+        },
+      ],
+    },
+    {
+      title: tr("Seguridad", "Security"),
+      items: [
+        {
+          q: tr("¿Cómo evitan ventas falsas?", "How do you prevent fake sales?"),
+          a: tr(
+            "Con tres capas: firma HMAC del webhook, un registro único por pago en la base de datos y un recibo por pago en Solana.",
+            "With three layers: an HMAC signature on the webhook, a unique record per payment in the database, and a receipt per payment on Solana.",
+          ),
+        },
+        {
+          q: tr("¿Qué es simulado?", "What is simulated?"),
+          a: tr(
+            "Las ventas y su historial, la tasa SOL/US$ y el oráculo (centralizado). El programa, los movimientos de SOL y las reglas anti-fraude son reales.",
+            "Sales and their history, the SOL/US$ rate and the (centralized) oracle. The program, SOL transfers and anti-fraud rules are real.",
+          ),
+        },
+        {
+          q: tr("Me sale “Blockhash not found” o “la transacción venció”", "I get “Blockhash not found” or “the transaction expired”"),
+          a: tr(
+            "La red de prueba tardó. Vuelve a intentarlo y aprueba en Phantom sin demorar.",
+            "The test network was slow. Try again and approve in Phantom without delay.",
+          ),
+        },
+      ],
+    },
+  ];
+}
 
-export default function Page() {
+export default async function Page() {
+  const { tr } = await getTr();
+  const SECTIONS = sections(tr);
   return (
     <>
-      <PageTitle title="Preguntas frecuentes" subtitle="Todo lo que necesitas saber, en simple." />
+      <PageTitle
+        title={tr("Preguntas frecuentes", "Frequently asked questions")}
+        subtitle={tr("Todo lo que necesitas saber, en simple.", "Everything you need to know, in plain words.")}
+      />
 
-      <nav className="mb-6 flex flex-wrap gap-2 text-sm" aria-label="Secciones">
+      <nav className="mb-6 flex flex-wrap gap-2 text-sm" aria-label={tr("Secciones", "Sections")}>
         {SECTIONS.map((s) => (
           <a key={s.title} href={`#${s.title.toLowerCase()}`} className="rounded-full bg-white px-3 py-1 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
             {s.title}
@@ -134,11 +197,18 @@ export default function Page() {
         ))}
       </div>
 
-      <p className="mt-8 text-sm text-slate-600">
-        ¿Listo para probar?{" "}
-        <Link className="font-medium text-teal-800 underline" href="/inversor">Invierte</Link> o{" "}
-        <Link className="font-medium text-teal-800 underline" href="/tienda/alta">da de alta tu tienda</Link>.
-      </p>
+      {tr(
+        <p className="mt-8 text-sm text-slate-600">
+          ¿Listo para probar?{" "}
+          <Link className="font-medium text-teal-800 underline" href="/inversor">Invierte</Link> o{" "}
+          <Link className="font-medium text-teal-800 underline" href="/tienda/alta">da de alta tu tienda</Link>.
+        </p>,
+        <p className="mt-8 text-sm text-slate-600">
+          Ready to try it?{" "}
+          <Link className="font-medium text-teal-800 underline" href="/inversor">Invest</Link> or{" "}
+          <Link className="font-medium text-teal-800 underline" href="/tienda/alta">sign up your store</Link>.
+        </p>,
+      )}
     </>
   );
 }

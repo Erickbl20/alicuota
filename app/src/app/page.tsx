@@ -1,56 +1,75 @@
 import Link from "next/link";
+import { getTr } from "@/i18n/server";
 
-const STEPS = [
-  {
-    n: "1",
-    title: "Vendes con Mercado Pago",
-    text: "Cada pago que recibe tu tienda se verifica con la API de Mercado Pago. Nadie puede inventar ventas.",
-  },
-  {
-    n: "2",
-    title: "Tu línea de crédito crece sola",
-    text: "Con cada pago verificado sube tu cupo en SOL. Retiras cuando quieras, total o parcial.",
-  },
-  {
-    n: "3",
-    title: "Se paga sola",
-    text: "Un porcentaje de cada venta (la alícuota) devuelve el crédito al fondo. Sin cuotas fijas ni trámites.",
-  },
-];
+export default async function Home() {
+  const { tr } = await getTr();
 
-export default function Home() {
+  const steps = [
+    {
+      n: "1",
+      title: tr("Vendes con Mercado Pago", "You sell with Mercado Pago"),
+      text: tr(
+        "Cada pago que recibe tu tienda se verifica con la API de Mercado Pago. Nadie puede inventar ventas.",
+        "Every payment your store receives is verified with the Mercado Pago API. Nobody can fake sales.",
+      ),
+    },
+    {
+      n: "2",
+      title: tr("Tu línea de crédito crece sola", "Your credit line grows on its own"),
+      text: tr(
+        "Con cada pago verificado sube tu cupo en SOL. Retiras cuando quieras, total o parcial.",
+        "Each verified payment raises your SOL credit limit. Withdraw whenever you want, in full or in part.",
+      ),
+    },
+    {
+      n: "3",
+      title: tr("Se paga sola", "It repays itself"),
+      text: tr(
+        "Un porcentaje de cada venta (la alícuota) devuelve el crédito al fondo. Sin cuotas fijas ni trámites.",
+        "A percentage of each sale (the alícuota) pays the credit back to the pool. No fixed installments, no paperwork.",
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-12">
       <section className="pt-4 sm:pt-10">
-        <p className="text-sm font-medium text-teal-700">Crédito basado en ventas verificadas</p>
+        <p className="text-sm font-medium text-teal-700">
+          {tr("Crédito basado en ventas verificadas", "Credit based on verified sales")}
+        </p>
         <h1 className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
-          Los bancos usan tus ventas para darte crédito cada varios meses. Alícuota lo hace en cada venta.
+          {tr(
+            "Los bancos usan tus ventas para darte crédito cada varios meses. Alícuota lo hace en cada venta.",
+            "Banks use your sales to give you credit every few months. Alícuota does it on every sale.",
+          )}
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-slate-600">
-          Una línea de crédito para tiendas que cobran con Mercado Pago, financiada por un fondo de
-          inversores en SOL sobre Solana. Todo queda registrado en la cadena.
+          {tr(
+            "Una línea de crédito para tiendas que cobran con Mercado Pago, financiada por un fondo de inversores en SOL sobre Solana. Todo queda registrado en la cadena.",
+            "A credit line for stores that get paid through Mercado Pago, funded by an investor pool in SOL on Solana. Everything is recorded on-chain.",
+          )}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href="/tienda"
             className="rounded-xl bg-teal-700 px-5 py-3 text-sm font-medium text-white hover:bg-teal-800"
           >
-            Soy una tienda
+            {tr("Soy una tienda", "I'm a store")}
           </Link>
           <Link
             href="/inversor"
             className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50"
           >
-            Quiero invertir
+            {tr("Quiero invertir", "I want to invest")}
           </Link>
           <Link href="/demo" className="px-2 py-3 text-sm font-medium text-teal-800 hover:underline">
-            Ver la demo →
+            {tr("Ver la demo →", "See the demo →")}
           </Link>
         </div>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">
-        {STEPS.map((s) => (
+        {steps.map((s) => (
           <div key={s.n} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-50 text-sm font-semibold text-teal-800">
               {s.n}
@@ -62,12 +81,12 @@ export default function Home() {
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
-        <p className="font-medium text-slate-900">Qué es simulado en esta demo</p>
+        <p className="font-medium text-slate-900">{tr("Qué es simulado en esta demo", "What's simulated in this demo")}</p>
         <p className="mt-1">
-          Las ventas son simuladas (con historial de 90 días generado según el perfil de la tienda), la
-          conversión de soles a SOL usa una tasa simbólica fija (1 SOL = US$ 500, S/ 3,75 por dólar) y el
-          oráculo que verifica los pagos es centralizado. El programa en Solana (devnet), los movimientos
-          de SOL y las reglas anti-fraude son reales.
+          {tr(
+            "Las ventas son simuladas (con historial de 90 días generado según el perfil de la tienda), la conversión de soles a SOL usa una tasa simbólica fija (1 SOL = US$ 500, S/ 3,75 por dólar) y el oráculo que verifica los pagos es centralizado. El programa en Solana (devnet), los movimientos de SOL y las reglas anti-fraude son reales.",
+            "Sales are simulated (with a 90-day history generated from the store's profile), the soles-to-SOL conversion uses a fixed symbolic rate (1 SOL = US$500, S/ 3.75 per dollar) and the oracle that verifies payments is centralized. The Solana program (devnet), the SOL transfers and the anti-fraud rules are real.",
+          )}
         </p>
       </section>
     </div>

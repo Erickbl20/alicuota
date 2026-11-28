@@ -42,19 +42,19 @@ export type SaleRow = {
   tx_signature: string | null;
 };
 
-export const DECISION_LABEL: Record<Decision, { label: string; cls: string }> = {
-  approved: { label: "Aprobada", cls: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
-  review: { label: "En revisión", cls: "bg-amber-50 text-amber-900 ring-amber-200" },
-  rejected: { label: "Rechazada", cls: "bg-red-50 text-red-800 ring-red-200" },
-  archived: { label: "Archivada", cls: "bg-slate-50 text-slate-600 ring-slate-200" },
+export const DECISION_LABEL: Record<Decision, { label: { es: string; en: string }; cls: string }> = {
+  approved: { label: { es: "Aprobada", en: "Approved" }, cls: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+  review: { label: { es: "En revisión", en: "Under review" }, cls: "bg-amber-50 text-amber-900 ring-amber-200" },
+  rejected: { label: { es: "Rechazada", en: "Rejected" }, cls: "bg-red-50 text-red-800 ring-red-200" },
+  archived: { label: { es: "Archivada", en: "Archived" }, cls: "bg-slate-50 text-slate-600 ring-slate-200" },
 };
 
-export const FACTOR_LABEL: Record<string, string> = {
-  volumen: "Volumen (30 días)",
-  frecuencia: "Frecuencia de ventas",
-  estabilidad: "Estabilidad semanal",
-  reembolsos: "Reembolsos",
-  contracargos: "Contracargos",
+export const FACTOR_LABEL: Record<string, { es: string; en: string }> = {
+  volumen: { es: "Volumen (30 días)", en: "Volume (30 days)" },
+  frecuencia: { es: "Frecuencia de ventas", en: "Sales frequency" },
+  estabilidad: { es: "Estabilidad semanal", en: "Weekly stability" },
+  reembolsos: { es: "Reembolsos", en: "Refunds" },
+  contracargos: { es: "Contracargos", en: "Chargebacks" },
 };
 
 export function db() {

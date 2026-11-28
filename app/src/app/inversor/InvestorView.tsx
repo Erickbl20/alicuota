@@ -13,6 +13,7 @@ import { mockPool } from "@/lib/mock";
 import { depositShares, fetchPool, sharesBalance, solBalance, withdrawShares } from "@/lib/program";
 import { sharePrice, type PoolData } from "@/lib/types";
 import { signHint, useTxRunner } from "@/lib/useTx";
+import { useLang } from "@/i18n/client";
 
 /** SOL que dejamos en la wallet para comisiones y la renta temporal de wSOL. */
 const FEE_RESERVE = 10_000_000; // 0,01 SOL
@@ -22,37 +23,55 @@ function toLamports(v: number) {
 }
 
 function Symbolic({ solAmount }: { solAmount: number }) {
+  const { lang, tr } = useLang();
   if (!(solAmount > 0)) return null;
-  return <p className="text-xs text-slate-500">{symbolic(solAmount)} (simbólico)</p>;
+  return <p className="text-xs text-slate-500">{symbolic(solAmount, lang)} {tr("(simbólico)", "(symbolic)")}</p>;
 }
 
 /** Totales publicos del fondo, con una linea de ayuda por tarjeta. */
 function PoolStats({ pool }: { pool: PoolData | null }) {
+  const { lang, tr } = useLang();
+  const locale = lang === "en" ? "en-US" : "es-PE";
   const pricePerShareSol = pool ? (sharePrice(pool) * 1e6) / 1e9 : 0.001;
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Stat
-        label="Valor del fondo"
-        value={pool ? sol(pool.nav) : "—"}
-        hint="Todo lo que tiene el fondo: el SOL disponible más lo que las tiendas deben."
+        label={tr("Valor del fondo", "Pool value")}
+        value={pool ? sol(pool.nav, lang) : "—"}
+        hint={tr(
+          "Todo lo que tiene el fondo: el SOL disponible más lo que las tiendas deben.",
+          "Everything the pool holds: available SOL plus what stores owe.",
+        )}
       />
       <Stat
-        label="Disponible para retiros"
-        value={pool ? sol(pool.vaultBalance) : "—"}
-        hint="SOL que está en el fondo ahora mismo; de aquí salen los retiros de inversores y tiendas."
+        label={tr("Disponible para retiros", "Available to withdraw")}
+        value={pool ? sol(pool.vaultBalance, lang) : "—"}
+        hint={tr(
+          "SOL que está en el fondo ahora mismo; de aquí salen los retiros de inversores y tiendas.",
+          "SOL in the pool right now; investor and store withdrawals come from here.",
+        )}
       />
       <Stat
-        label="Prestado a tiendas"
-        value={pool ? sol(Math.max(0, pool.totalDeployed - pool.totalCollected)) : "—"}
-        hint="Lo que las tiendas aún deben (capital + comisión). Vuelve con cada venta."
+        label={tr("Prestado a tiendas", "Lent to stores")}
+        value={pool ? sol(Math.max(0, pool.totalDeployed - pool.totalCollected), lang) : "—"}
+        hint={tr(
+          "Lo que las tiendas aún deben (capital + comisión). Vuelve con cada venta.",
+          "What stores still owe (principal + fee). It comes back with every sale.",
+        )}
       />
       <Stat
-        label="Valor de 1 participación"
-        value={pool ? `${pricePerShareSol.toLocaleString("es-PE", { minimumFractionDigits: 6, maximumFractionDigits: 6 })} SOL` : "—"}
+        label={tr("Valor de 1 participación", "Value of 1 share")}
+        value={pool ? `${pricePerShareSol.toLocaleString(locale, { minimumFractionDigits: 6, maximumFractionDigits: 6 })} SOL` : "—"}
         hint={
           pool && pricePerShareSol > 0.001
-            ? `Empezó en 0,001 SOL; subió ${((pricePerShareSol / 0.001 - 1) * 100).toFixed(2)}% por las comisiones.`
-            : "Empezó en 0,001 SOL y sube con cada comisión que cobra el fondo."
+            ? tr(
+                `Empezó en 0,001 SOL; subió ${((pricePerShareSol / 0.001 - 1) * 100).toFixed(2)}% por las comisiones.`,
+                `Started at 0.001 SOL; up ${((pricePerShareSol / 0.001 - 1) * 100).toFixed(2)}% from fees.`,
+              )
+            : tr(
+                "Empezó en 0,001 SOL y sube con cada comisión que cobra el fondo.",
+                "Started at 0.001 SOL and rises with every fee the pool collects.",
+              )
         }
       />
     </div>
@@ -63,6 +82,8 @@ export default function InvestorView() {
   const { connection } = useConnection();
   const wallet = useAnchorWallet();
   const toast = useToast();
+  const { lang, tr } = useLang();
+  const locale = lang === "en" ? "en-US" : "es-PE";
   const [pool, setPool] = useState<PoolData | null>(DEMO_MODE ? mockPool : null);
   const [balance, setBalance] = useState<number | null>(null);
   const [shares, setShares] = useState(0);
@@ -79,14 +100,14 @@ export default function InvestorView() {
       setPool(await fetchPool(connection));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo leer el fondo");
+      setError(e instanceof Error ? e.message : tr("No se pudo leer el fondo", "Couldn't read the pool"));
     }
     if (wallet) {
       const [b, s] = await Promise.all([solBalance(connection, wallet.publicKey), sharesBalance(connection, wallet.publicKey)]);
       setBalance(b);
       setShares(s);
     }
-  }, [connection, wallet]);
+  }, [connection, wallet, tr]);
 
   useEffect(() => {
     const first = setTimeout(load, 0);
@@ -123,19 +144,27 @@ export default function InvestorView() {
     if (!depositLamports || !wallet) return;
     run("deposit", async () => {
       const sig = await depositShares(connection, wallet, toUnits(depositValue));
-      toast(`Invertiste ${sol(depositLamports)} en el fondo.`, { signature: sig });
+      toast(tr(`Invertiste ${sol(depositLamports, lang)} en el fondo.`, `You invested ${sol(depositLamports, lang)} in the pool.`), {
+        signature: sig,
+      });
       await afterTx(sig);
     });
   };
 
   const onWithdraw = (all: boolean) =>
     run("withdraw", async () => {
-      if (!wallet || !pool) throw new Error("Conecta tu wallet");
+      if (!wallet || !pool) throw new Error(tr("Conecta tu wallet", "Connect your wallet"));
       const target = all ? maxWithdraw : Math.min(toLamports(withdrawValue), maxWithdraw);
       const burn = all && maxWithdraw >= positionValue ? shares : Math.floor(target / price);
-      if (burn <= 0) throw new Error("Monto demasiado chico");
+      if (burn <= 0) throw new Error(tr("Monto demasiado chico", "Amount too small"));
       const sig = await withdrawShares(connection, wallet, BigInt(burn));
-      toast(`Retiraste ≈ ${sol(Math.floor(burn * price))} a tu wallet.`, { signature: sig });
+      toast(
+        tr(
+          `Retiraste ≈ ${sol(Math.floor(burn * price), lang)} a tu wallet.`,
+          `You withdrew ≈ ${sol(Math.floor(burn * price), lang)} to your wallet.`,
+        ),
+        { signature: sig },
+      );
       setWithdrawAmount("");
       await afterTx(sig);
     });
@@ -143,11 +172,17 @@ export default function InvestorView() {
   const header = (
     <>
       <PageTitle
-        title="Fondo de inversores"
-        subtitle="Inviertes SOL en un fondo común que presta a tiendas con ventas verificadas. Las comisiones que pagan las tiendas hacen crecer tu inversión."
+        title={tr("Fondo de inversores", "Investor pool")}
+        subtitle={tr(
+          "Inviertes SOL en un fondo común que presta a tiendas con ventas verificadas. Las comisiones que pagan las tiendas hacen crecer tu inversión.",
+          "You invest SOL in a shared pool that lends to stores with verified sales. The fees stores pay grow your investment.",
+        )}
       />
       <p className="-mt-4 mb-6 text-xs text-slate-500">
-        Tasa simbólica de la demo: 1 SOL = US$ {USD_PER_SOL} · S/ 3,75 por dólar. El SOL de devnet no tiene valor real.
+        {tr(
+          `Tasa simbólica de la demo: 1 SOL = US$ ${USD_PER_SOL} · S/ 3,75 por dólar. El SOL de devnet no tiene valor real.`,
+          `Symbolic demo rate: 1 SOL = US$ ${USD_PER_SOL} · S/ 3.75 per dollar. Devnet SOL has no real value.`,
+        )}
       </p>
       {error && <div className="mb-6"><Notice kind="error">{error}</Notice></div>}
     </>
@@ -173,86 +208,99 @@ export default function InvestorView() {
       {header}
 
       <section className="mb-6 rounded-2xl border border-teal-200 bg-teal-50 p-5">
-        <p className="text-sm text-teal-900">Tu resumen</p>
+        <p className="text-sm text-teal-900">{tr("Tu resumen", "Your summary")}</p>
         <p className="mt-1 text-lg text-slate-900 sm:text-xl">
-          Invertiste <b>{sol(deposited)}</b>
+          {tr("Invertiste", "You invested")} <b>{sol(deposited, lang)}</b>
           {withdrawn > 0 && (
             <>
-              {" "}· retiraste <b>{sol(withdrawn)}</b>
+              {" "}· {tr("retiraste", "withdrew")} <b>{sol(withdrawn, lang)}</b>
             </>
           )}{" "}
-          · hoy vale <b>{sol(positionValue)}</b> · {gain >= 0 ? "ganaste" : "variación"}{" "}
+          · {tr("hoy vale", "worth today")} <b>{sol(positionValue, lang)}</b> ·{" "}
+          {gain >= 0 ? tr("ganaste", "earned") : tr("variación", "change")}{" "}
           <b className={gain >= 0 ? "text-emerald-700" : "text-red-700"}>
             {gain >= 0 ? "+" : "−"}
-            {sol(Math.abs(gain))}
+            {sol(Math.abs(gain), lang)}
           </b>
         </p>
         <p className="mt-1 text-xs text-teal-900/80">
-          “Hoy vale” es lo que te corresponde si retiras todo; “ganaste” = hoy vale + lo que ya retiraste − lo que invertiste.
+          {tr(
+            "“Hoy vale” es lo que te corresponde si retiras todo; “ganaste” = hoy vale + lo que ya retiraste − lo que invertiste.",
+            "“Worth today” is what you'd get if you withdrew everything; “earned” = worth today + what you already withdrew − what you invested.",
+          )}
         </p>
       </section>
 
       <PoolStats pool={pool} />
 
       {pool && !sharesReady && (
-        <div className="mt-4"><Notice kind="warn">El token de participación del fondo aún no está activo.</Notice></div>
+        <div className="mt-4"><Notice kind="warn">{tr("El token de participación del fondo aún no está activo.", "The pool's share token isn't active yet.")}</Notice></div>
       )}
 
       <div className="mt-6 grid gap-6 md:grid-cols-3">
         <Card>
-          <h2 className="font-semibold text-slate-900">Tu inversión hoy</h2>
-          <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900">{sol(positionValue)}</p>
+          <h2 className="font-semibold text-slate-900">{tr("Tu inversión hoy", "Your investment today")}</h2>
+          <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900">{sol(positionValue, lang)}</p>
           <Symbolic solAmount={fromUnits(positionValue)} />
           <p className="mt-2 text-xs text-slate-500">
-            Tienes {(shares / 1e6).toLocaleString("es-PE", { maximumFractionDigits: 3 })} participaciones. En Phantom aparecen como
-            “Token desconocido” (mint Doj2…): es tu comprobante del fondo.
+            {tr(
+              `Tienes ${(shares / 1e6).toLocaleString(locale, { maximumFractionDigits: 3 })} participaciones. En Phantom aparecen como “Token desconocido” (mint Doj2…): es tu comprobante del fondo.`,
+              `You hold ${(shares / 1e6).toLocaleString(locale, { maximumFractionDigits: 3 })} shares. Phantom shows them as “Unknown token” (mint Doj2…): it's your receipt for the pool.`,
+            )}
           </p>
           <p className="mt-3 text-sm text-slate-600">
-            SOL en tu wallet: <b>{balance === null ? "—" : sol(balance)}</b>
+            {tr("SOL en tu wallet:", "SOL in your wallet:")} <b>{balance === null ? "—" : sol(balance, lang)}</b>
           </p>
           <a href={FAUCET_URL} target="_blank" rel="noreferrer" className={buttonClass + " mt-3 w-full bg-slate-800 hover:bg-slate-900"}>
-            Conseguir SOL de devnet ↗
+            {tr("Conseguir SOL de devnet ↗", "Get devnet SOL ↗")}
           </a>
         </Card>
 
         <Card>
-          <h2 className="font-semibold text-slate-900">Invertir</h2>
-          <p className="mt-1 text-xs text-slate-500">Tu SOL entra al fondo y recibes participaciones al valor de hoy.</p>
+          <h2 className="font-semibold text-slate-900">{tr("Invertir", "Invest")}</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            {tr("Tu SOL entra al fondo y recibes participaciones al valor de hoy.", "Your SOL goes into the pool and you get shares at today's value.")}
+          </p>
           <form onSubmit={onDeposit} className="mt-3 space-y-2">
-            <label className="block text-sm text-slate-700" htmlFor="monto">Monto en SOL</label>
+            <label className="block text-sm text-slate-700" htmlFor="monto">{tr("Monto en SOL", "Amount in SOL")}</label>
             <input id="monto" className={inputClass} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
             <Symbolic solAmount={depositValue} />
             {depositLamports > 0 && pool && (
               <p className="text-xs text-slate-500">
-                Recibes ≈ {(depositLamports / price / 1e6).toLocaleString("es-PE", { maximumFractionDigits: 3 })} participaciones
+                {tr(
+                  `Recibes ≈ ${(depositLamports / price / 1e6).toLocaleString(locale, { maximumFractionDigits: 3 })} participaciones`,
+                  `You get ≈ ${(depositLamports / price / 1e6).toLocaleString(locale, { maximumFractionDigits: 3 })} shares`,
+                )}
               </p>
             )}
             {balance !== null && balance < FEE_RESERVE && (
-              <Notice kind="warn">No tienes SOL de devnet: consíguelo en faucet.solana.com.</Notice>
+              <Notice kind="warn">{tr("No tienes SOL de devnet: consíguelo en faucet.solana.com.", "You have no devnet SOL: get some at faucet.solana.com.")}</Notice>
             )}
             {insufficient && balance !== null && balance >= FEE_RESERVE && (
-              <Notice kind="warn">Supera tu saldo (dejamos 0,01 SOL para comisiones).</Notice>
+              <Notice kind="warn">{tr("Supera tu saldo (dejamos 0,01 SOL para comisiones).", "Exceeds your balance (we keep 0.01 SOL for fees).")}</Notice>
             )}
             <button className={buttonClass + " w-full"} disabled={busy !== null || !depositLamports || insufficient || !sharesReady}>
-              {busy === "deposit" ? "Firmando…" : "Invertir"}
+              {busy === "deposit" ? tr("Firmando…", "Signing…") : tr("Invertir", "Invest")}
             </button>
-            {busy === "deposit" && <p className="text-xs font-medium text-amber-800">{signHint(elapsed)}</p>}
+            {busy === "deposit" && <p className="text-xs font-medium text-amber-800">{signHint(elapsed, lang)}</p>}
           </form>
         </Card>
 
         <Card>
-          <h2 className="font-semibold text-slate-900">Retirar</h2>
+          <h2 className="font-semibold text-slate-900">{tr("Retirar", "Withdraw")}</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Puedes retirar hasta <b>{sol(maxWithdraw)}</b>
-            {positionValue > liquidity ? ": el resto está prestado a tiendas y vuelve con sus ventas." : ". Llega como SOL a tu wallet."}
+            {tr("Puedes retirar hasta", "You can withdraw up to")} <b>{sol(maxWithdraw, lang)}</b>
+            {positionValue > liquidity
+              ? tr(": el resto está prestado a tiendas y vuelve con sus ventas.", ": the rest is lent to stores and comes back with their sales.")
+              : tr(". Llega como SOL a tu wallet.", ". It arrives as SOL in your wallet.")}
           </p>
           <div className="mt-3 space-y-2">
-            <label className="block text-sm text-slate-700" htmlFor="retiro">Monto en SOL</label>
+            <label className="block text-sm text-slate-700" htmlFor="retiro">{tr("Monto en SOL", "Amount in SOL")}</label>
             <input
               id="retiro"
               className={inputClass}
               inputMode="decimal"
-              placeholder="0,00"
+              placeholder={tr("0,00", "0.00")}
               value={withdrawAmount}
               onChange={(e) => setWithdrawAmount(e.target.value)}
             />
@@ -263,22 +311,22 @@ export default function InvestorView() {
                 onClick={() => onWithdraw(false)}
                 disabled={busy !== null || !(withdrawValue > 0) || toLamports(withdrawValue) > maxWithdraw}
               >
-                {busy === "withdraw" ? "Firmando…" : "Retirar"}
+                {busy === "withdraw" ? tr("Firmando…", "Signing…") : tr("Retirar", "Withdraw")}
               </button>
               <button
                 className="rounded-xl border border-slate-300 px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
                 onClick={() => onWithdraw(true)}
                 disabled={busy !== null || maxWithdraw <= 0}
               >
-                Todo
+                {tr("Todo", "All")}
               </button>
             </div>
-            {busy === "withdraw" && <p className="text-xs font-medium text-amber-800">{signHint(elapsed)}</p>}
+            {busy === "withdraw" && <p className="text-xs font-medium text-amber-800">{signHint(elapsed, lang)}</p>}
           </div>
           {pool && (
             <p className="mt-4 text-xs text-slate-500">
               <a className="underline" href={explorerAddress(pool.address)} target="_blank" rel="noreferrer">
-                Ver el fondo en Explorer ↗
+                {tr("Ver el fondo en Explorer ↗", "View the pool on Explorer ↗")}
               </a>
             </p>
           )}

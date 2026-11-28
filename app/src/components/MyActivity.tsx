@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { ACTIVITY_LABEL, fetchActivity, syncActivity, type ActivityKind, type ActivityRow } from "@/lib/activity";
 import { explorerTx } from "@/lib/config";
 import { db } from "@/lib/data";
+import { useLang } from "@/i18n/client";
 import { fromUnits, sol, symbolic } from "@/lib/format";
 import { Card } from "./ui";
 
-const dateFmt = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" });
+const dateFmtEs = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" });
+const dateFmtEn = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
 
 /**
  * "Mi actividad": movimientos de la wallet verificados en la cadena.
@@ -24,6 +26,8 @@ export function MyActivity({
   refreshKey?: number;
   onRows?: (rows: ActivityRow[]) => void;
 }) {
+  const { lang, tr } = useLang();
+  const dateFmt = lang === "en" ? dateFmtEn : dateFmtEs;
   const [rows, setRows] = useState<ActivityRow[] | null>(null);
   const [fresh, setFresh] = useState<number | null>(null);
   const kindsKey = kinds.join(",");
@@ -63,22 +67,22 @@ export function MyActivity({
   return (
     <Card className="overflow-hidden p-0">
       <div className="border-b border-slate-200 px-5 py-3">
-        <h2 className="font-semibold text-slate-900">Mi actividad</h2>
-        <p className="text-xs text-slate-500">Cada movimiento se verifica en Solana antes de aparecer aquí.</p>
+        <h2 className="font-semibold text-slate-900">{tr("Mi actividad", "My activity")}</h2>
+        <p className="text-xs text-slate-500">{tr("Cada movimiento se verifica en Solana antes de aparecer aquí.", "Every transaction is verified on Solana before it appears here.")}</p>
       </div>
       {rows === null ? (
-        <p className="px-5 py-4 text-sm text-slate-500">Cargando…</p>
+        <p className="px-5 py-4 text-sm text-slate-500">{tr("Cargando…", "Loading…")}</p>
       ) : rows.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-slate-500">Todavía no tienes movimientos.</p>
+        <p className="px-5 py-4 text-sm text-slate-500">{tr("Todavía no tienes movimientos.", "You have no activity yet.")}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-5 py-2 font-medium">Fecha</th>
-                <th className="px-5 py-2 font-medium">Tipo</th>
-                <th className="px-5 py-2 font-medium">Monto</th>
-                <th className="px-5 py-2 font-medium">Equivalente (simbólico)</th>
+                <th className="px-5 py-2 font-medium">{tr("Fecha", "Date")}</th>
+                <th className="px-5 py-2 font-medium">{tr("Tipo", "Type")}</th>
+                <th className="px-5 py-2 font-medium">{tr("Monto", "Amount")}</th>
+                <th className="px-5 py-2 font-medium">{tr("Equivalente (simbólico)", "Equivalent (symbolic)")}</th>
                 <th className="px-5 py-2 font-medium"></th>
               </tr>
             </thead>
@@ -87,16 +91,16 @@ export function MyActivity({
                 <tr key={r.id} className={r.id === fresh ? "row-in" : ""}>
                   <td className="px-5 py-2.5 text-slate-600">{dateFmt.format(new Date(r.occurred_at))}</td>
                   <td className={`px-5 py-2.5 font-medium ${ACTIVITY_LABEL[r.kind].cls}`}>
-                    {ACTIVITY_LABEL[r.kind].label}
+                    {tr(ACTIVITY_LABEL[r.kind].label, ACTIVITY_LABEL[r.kind].labelEn)}
                     {r.kind === "draw" && r.fee_lamports ? (
-                      <span className="block text-xs font-normal text-slate-500">comisión {sol(r.fee_lamports)}</span>
+                      <span className="block text-xs font-normal text-slate-500">{tr("comisión", "fee")} {sol(r.fee_lamports, lang)}</span>
                     ) : null}
                   </td>
                   <td className="px-5 py-2.5 tabular-nums text-slate-900">
                     {r.kind === "deposit" ? "−" : "+"}
-                    {sol(r.amount_lamports)}
+                    {sol(r.amount_lamports, lang)}
                   </td>
-                  <td className="px-5 py-2.5 text-xs text-slate-500">{symbolic(fromUnits(r.amount_lamports))}</td>
+                  <td className="px-5 py-2.5 text-xs text-slate-500">{symbolic(fromUnits(r.amount_lamports), lang)}</td>
                   <td className="px-5 py-2.5 text-right">
                     <a className="text-xs text-teal-800 underline" href={explorerTx(r.tx_signature)} target="_blank" rel="noreferrer">
                       Explorer ↗
