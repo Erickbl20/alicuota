@@ -7,7 +7,8 @@ import { useToast } from "@/components/Toast";
 import { DEMO_MODE, FAUCET_URL, USD_PER_SOL, explorerAddress } from "@/lib/config";
 import { fromUnits, sol, symbolic, toUnits } from "@/lib/format";
 import { mockPool } from "@/lib/mock";
-import { depositShares, fetchPool, sharesBalance, solBalance, txErrorMessage, withdrawShares } from "@/lib/program";
+import { depositShares, fetchPool, sharesBalance, solBalance, withdrawShares } from "@/lib/program";
+import { signHint, useTxRunner } from "@/lib/useTx";
 import { sharePrice, type PoolData } from "@/lib/types";
 import InvestorStores from "./InvestorStores";
 
@@ -33,7 +34,7 @@ export default function InvestorView() {
   const [error, setError] = useState<string | null>(null);
   const [amount, setAmount] = useState("1");
   const [withdrawAmount, setWithdrawAmount] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
+  const { busy, elapsed, run } = useTxRunner(toast);
 
   const load = useCallback(async () => {
     if (DEMO_MODE) return;
@@ -75,17 +76,6 @@ export default function InvestorView() {
   const spendable = Math.max(0, (balance ?? 0) - FEE_RESERVE);
   const insufficient = balance !== null && depositLamports > spendable;
   const withdrawValue = Number(withdrawAmount);
-
-  async function run(label: string, fn: () => Promise<void>) {
-    setBusy(label);
-    try {
-      await fn();
-    } catch (err) {
-      toast(txErrorMessage(err), { kind: "error" });
-    } finally {
-      setBusy(null);
-    }
-  }
 
   const onDeposit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,7 +141,7 @@ export default function InvestorView() {
               <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900">{sol(positionValue)}</p>
               <Symbolic solAmount={fromUnits(positionValue)} />
               <p className="mt-2 text-xs text-slate-500">
-                {(shares / 1e6).toLocaleString("es-PE", { maximumFractionDigits: 3 })} participaciones (token del fondo en Phantom; 1 000 por SOL al inicio)
+                {(shares / 1e6).toLocaleString("es-PE", { maximumFractionDigits: 3 })} participaciones (en Phantom aparece como “Token desconocido” con el mint Doj2…: es tu comprobante del fondo; 1 000 por SOL al inicio)
               </p>
               <p className="mt-3 text-sm text-slate-600">
                 SOL en tu wallet: <b>{balance === null ? "—" : sol(balance)}</b>
@@ -189,6 +179,7 @@ export default function InvestorView() {
             <button className={buttonClass + " w-full"} disabled={busy !== null || !depositLamports || insufficient || !wallet || !sharesReady}>
               {busy === "deposit" ? "Firmando…" : !wallet ? "Conecta tu wallet" : "Invertir"}
             </button>
+            {busy === "deposit" && <p className="text-xs font-medium text-amber-800">{signHint(elapsed)}</p>}
             <p className="text-xs text-slate-500">
               Tu SOL se envuelve como wSOL y entra al fondo en la misma transacción.
             </p>
@@ -228,6 +219,7 @@ export default function InvestorView() {
                 Todo
               </button>
             </div>
+            {busy === "withdraw" && <p className="text-xs font-medium text-amber-800">{signHint(elapsed)}</p>}
             <p className="text-xs text-slate-500">Llega como SOL nativo a tu wallet (se desenvuelve en la misma transacción).</p>
           </div>
           {pool && !DEMO_MODE && (

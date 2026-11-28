@@ -10,7 +10,8 @@ import { useToast } from "@/components/Toast";
 import { DEMO_MODE, explorerAddress, explorerTx } from "@/lib/config";
 import { callFunction, db, listStores, recentSales, type SaleRow, type StoreRow } from "@/lib/data";
 import { pen, shortKey, sol, symbolic, timeAgo, fromUnits, toUnits } from "@/lib/format";
-import { drawAdvance, fetchAdvance, txErrorMessage } from "@/lib/program";
+import { drawAdvance, fetchAdvance } from "@/lib/program";
+import { signHint, useTxRunner } from "@/lib/useTx";
 import { PublicKey } from "@solana/web3.js";
 import { available, outstanding, type AdvanceData } from "@/lib/types";
 
@@ -41,7 +42,8 @@ export default function StoreView() {
   const [kind, setKind] = useState<SaleRow["kind"]>("approved");
   const [simBusy, setSimBusy] = useState<string | null>(null);
   const [drawAmount, setDrawAmount] = useState("0.2");
-  const [drawBusy, setDrawBusy] = useState(false);
+  const { busy: drawTx, elapsed: drawElapsed, run: runTx } = useTxRunner(toast);
+  const drawBusy = drawTx !== null;
 
   // Tienda seleccionada: ?store=, o la de la wallet conectada, o la primera aprobada.
   // Con wallet conectada: solo su propia tienda. Sin wallet: vista publica de solo lectura con selector.
@@ -175,20 +177,15 @@ export default function StoreView() {
     }
   }
 
-  async function onDraw(e: React.FormEvent) {
+  function onDraw(e: React.FormEvent) {
     e.preventDefault();
     if (!wallet) return;
-    setDrawBusy(true);
-    try {
+    runTx("draw", async () => {
       const units = toUnits(Number(drawAmount));
       const sig = await drawAdvance(connection, wallet, units);
-      toast(`Retiraste ${sol(Number(units))}.`, { signature: sig });
+      toast(`Retiraste ${sol(Number(units))} a tu wallet.`, { signature: sig });
       await loadLine();
-    } catch (err) {
-      toast(txErrorMessage(err, "Error al retirar"), { kind: "error" });
-    } finally {
-      setDrawBusy(false);
-    }
+    });
   }
 
   if (DEMO_MODE) {
@@ -303,7 +300,9 @@ export default function StoreView() {
                       {drawBusy ? "Firmando…" : "Retirar SOL"}
                     </button>
                   </form>
-                ) : (
+                ) : null}
+                {canDraw && drawBusy && <p className="mt-2 text-xs font-medium text-amber-800">{signHint(drawElapsed)}</p>}
+                {!canDraw && (
                   <p className="mt-4 text-xs text-slate-500">
                     {store.is_mock
                       ? "Tienda mockup: muestra su línea pero no retira."
