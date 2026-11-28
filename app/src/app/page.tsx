@@ -8,10 +8,10 @@ export default async function Home() {
   const steps = [
     {
       n: "1",
-      title: tr("Vendes con Mercado Pago", "You sell with Mercado Pago"),
+      title: tr("Conecta tus ventas", "Connect your sales"),
       text: tr(
-        "Cada pago que recibe tu tienda se verifica con la API de Mercado Pago. Nadie puede inventar ventas.",
-        "Every payment your store receives is verified with the Mercado Pago API. Nobody can fake sales.",
+        "Desde tu pasarela de pagos, tu tienda online o tu POS. Cada venta llega firmada y se verifica antes de contar: nadie puede inventar ventas.",
+        "From your payment gateway, online store or POS. Every sale arrives signed and is verified before it counts: nobody can fake sales.",
       ),
     },
     {
@@ -37,7 +37,7 @@ export default async function Home() {
       <section className="grid items-center gap-8 pt-4 sm:pt-10 md:grid-cols-[1fr_auto]">
         <div>
         <p className="text-sm font-medium text-teal-700">
-          {tr("Crédito basado en ventas verificadas", "Credit based on verified sales")}
+          {tr("Crédito basado en ventas verificadas, cobres con lo que cobres", "Credit based on verified sales, however you get paid")}
         </p>
         <h1 className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
           {tr(
@@ -47,8 +47,8 @@ export default async function Home() {
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-slate-600">
           {tr(
-            "Una línea de crédito para tiendas que cobran con Mercado Pago, financiada por un fondo de inversores en SOL sobre Solana. Todo queda registrado en la cadena.",
-            "A credit line for stores that get paid through Mercado Pago, funded by an investor pool in SOL on Solana. Everything is recorded on-chain.",
+            "Una línea de crédito para tiendas, sin importar con qué cobren, financiada por un fondo de inversores en SOL sobre Solana. Todo queda registrado en la cadena.",
+            "A credit line for stores, no matter how they get paid, funded by an investor pool in SOL on Solana. Everything is recorded on-chain.",
           )}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
@@ -89,6 +89,23 @@ export default async function Home() {
             <p className="mt-1 text-sm text-slate-600">{s.text}</p>
           </div>
         ))}
+      </section>
+
+      <section className="text-center text-sm text-slate-600">
+        <p>
+          {tr(
+            "Funciona con cualquier medio de cobro: pasarelas de pago, tienda online o POS.",
+            "Works with any payment method: payment gateways, online stores or POS.",
+          )}
+        </p>
+        <p className="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
+          <span className="text-slate-500">{tr("Conectores en la hoja de ruta:", "Connectors on the roadmap:")}</span>
+          {["Mercado Pago", "Izipay", "Niubiz", "Culqi", "Shopify"].map((c) => (
+            <span key={c} className="rounded-full bg-white px-3 py-1 font-medium text-slate-700 ring-1 ring-slate-200">
+              {c}
+            </span>
+          ))}
+        </p>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">

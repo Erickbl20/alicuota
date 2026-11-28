@@ -36,6 +36,13 @@ function sections(tr: Tr): { title: string; items: QA[] }[] {
           ),
         },
         {
+          q: tr("¿Con qué medios de cobro funciona?", "Which payment methods does it work with?"),
+          a: tr(
+            "Con cualquiera que pueda avisar cada venta: pasarelas de pago, tiendas online o POS. Cada medio se conecta con un conector. En la hoja de ruta: Mercado Pago, Izipay, Niubiz, Culqi y Shopify. En esta demo las ventas son simuladas, pero pasan por el mismo camino verificado.",
+            "With any of them that can notify each sale: payment gateways, online stores or POS. Each one plugs in through a connector. On the roadmap: Mercado Pago, Izipay, Niubiz, Culqi and Shopify. In this demo sales are simulated, but they go through the same verified path.",
+          ),
+        },
+        {
           q: tr("¿Es dinero real?", "Is this real money?"),
           a: tr(
             "No. Todo funciona en Solana devnet, la red de prueba. El SOL de devnet no tiene valor, y la tasa 1 SOL = US$ 500 es simbólica.",
@@ -127,6 +134,25 @@ function sections(tr: Tr): { title: string; items: QA[] }[] {
           a: tr(
             "Sí, con la misma wallet. Son roles independientes y la comisión que pagas como tienda se reparte entre todos los inversores.",
             "Yes, with the same wallet. The roles are independent, and the fee you pay as a store is shared among all investors.",
+          ),
+        },
+      ],
+    },
+    {
+      title: tr("Integración", "Integration"),
+      items: [
+        {
+          q: tr("¿Cómo se integra una empresa?", "How does a company integrate?"),
+          a: tr(
+            "Envía cada venta a nuestra API como un webhook firmado (HMAC con un secreto compartido). Nosotros verificamos la firma, descartamos los pagos repetidos y registramos la venta en Solana con un recibo único por pago. Si el medio de cobro tiene API, además consultamos el pago ahí antes de registrarlo.",
+            "It sends each sale to our API as a signed webhook (HMAC with a shared secret). We verify the signature, drop repeated payments and record the sale on Solana with a unique receipt per payment. If the payment method has an API, we also look the payment up there before recording it.",
+          ),
+        },
+        {
+          q: tr("¿Qué medios ya están conectados?", "Which methods are already connected?"),
+          a: tr(
+            "En la demo, ninguno real: las ventas se simulan desde la página de tu tienda. El primer conector preparado es Mercado Pago (verifica la firma de su notificación y consulta el pago en su API); Izipay, Niubiz, Culqi y Shopify están en la hoja de ruta.",
+            "In the demo, none for real: sales are simulated from your store page. The first connector built is Mercado Pago (it verifies its notification signature and looks the payment up in its API); Izipay, Niubiz, Culqi and Shopify are on the roadmap.",
           ),
         },
       ],

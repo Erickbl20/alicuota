@@ -23,8 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Alícuota",
     description: tr(
-      "Línea de crédito para tiendas que cobran con Mercado Pago. Crece con cada pago verificado y se paga sola con un porcentaje de cada venta.",
-      "A credit line for stores that get paid through Mercado Pago. It grows with every verified payment and repays itself with a percentage of each sale.",
+      "Línea de crédito para tiendas, cobren con lo que cobren. Crece con cada venta verificada y se paga sola con un porcentaje de cada venta.",
+      "A credit line for stores, however they get paid. It grows with every verified sale and repays itself with a percentage of each sale.",
     ),
   };
 }

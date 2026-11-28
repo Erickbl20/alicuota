@@ -404,8 +404,8 @@ export default function StoreView() {
             <h2 className="font-semibold text-slate-900">{tr("Simular venta", "Simulate sale")}</h2>
             <p className="mt-1 text-sm text-slate-600">
               {tr(
-                "Se firma en el servidor como un webhook de Mercado Pago y pasa por el mismo camino verificado. Las ventas aprobadas se registran en Solana; reembolsos y contracargos solo bajan el puntaje.",
-                "It's signed on the server like a Mercado Pago webhook and goes through the same verified path. Approved sales are recorded on Solana; refunds and chargebacks only lower the score.",
+                "Se firma en el servidor como la notificación de un medio de cobro (por ejemplo, una pasarela de pagos) y pasa por el mismo camino verificado. Las ventas aprobadas se registran en Solana; reembolsos y contracargos solo bajan el puntaje.",
+                "It's signed on the server like a notification from a payment method (for example, a payment gateway) and goes through the same verified path. Approved sales are recorded on Solana; refunds and chargebacks only lower the score.",
               )}
             </p>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
