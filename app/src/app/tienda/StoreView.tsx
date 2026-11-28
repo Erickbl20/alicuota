@@ -44,12 +44,16 @@ export default function StoreView() {
   const [drawBusy, setDrawBusy] = useState(false);
 
   // Tienda seleccionada: ?store=, o la de la wallet conectada, o la primera aprobada.
+  // Con wallet conectada: solo su propia tienda. Sin wallet: vista publica de solo lectura con selector.
+  const myStore = useMemo(
+    () => (wallet ? stores.find((s) => s.merchant_pubkey === wallet.publicKey.toBase58()) ?? null : null),
+    [stores, wallet],
+  );
   const store = useMemo(() => {
+    if (wallet) return myStore;
     const byParam = stores.find((s) => s.id === params.get("store"));
-    if (byParam) return byParam;
-    const mine = wallet && stores.find((s) => s.merchant_pubkey === wallet.publicKey.toBase58());
-    return mine || stores.find((s) => s.decision !== "rejected") || null;
-  }, [stores, params, wallet]);
+    return byParam || stores.find((s) => s.decision !== "rejected") || null;
+  }, [stores, params, wallet, myStore]);
   const isOwner = Boolean(wallet && store && wallet.publicKey.toBase58() === store.merchant_pubkey);
   // Solo las tiendas reales retiran; las mockup solo muestran su linea.
   const canDraw = isOwner && !store?.is_mock;
@@ -211,6 +215,8 @@ export default function StoreView() {
           subtitle="Tu línea sube con cada venta verificada y se paga sola con un porcentaje de cada venta."
         />
         <div className="flex items-center gap-2">
+          {!wallet && (
+          <>
           <label htmlFor="tienda" className="sr-only">Tienda</label>
           <select
             id="tienda"
@@ -224,6 +230,8 @@ export default function StoreView() {
               </option>
             ))}
           </select>
+          </>
+          )}
           <Link href="/tienda/alta" className="whitespace-nowrap rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50">
             + Alta
           </Link>
@@ -231,7 +239,20 @@ export default function StoreView() {
       </div>
 
       {error && <div className="mb-6"><Notice kind="error">{error}</Notice></div>}
-      {!store && <Notice>No hay tiendas todavía. <Link className="underline" href="/tienda/alta">Da de alta la primera</Link>.</Notice>}
+      {!store && wallet && stores.length > 0 && (
+        <Notice>
+          Tu wallet ({shortKey(wallet.publicKey.toBase58())}) todavía no tiene una tienda en el fondo.{" "}
+          <Link className="font-medium underline" href="/tienda/alta">Dala de alta aquí</Link>. Para ver las tiendas de ejemplo, desconecta tu wallet.
+        </Notice>
+      )}
+      {!store && (!wallet || stores.length === 0) && (
+        <Notice>No hay tiendas todavía. <Link className="underline" href="/tienda/alta">Da de alta la primera</Link>.</Notice>
+      )}
+      {store && !wallet && (
+        <div className="mb-6">
+          <Notice>Vista pública de solo lectura. Conecta tu wallet para ver y operar tu propia tienda.</Notice>
+        </div>
+      )}
 
       {store && (
         <div className="grid gap-6 lg:grid-cols-3">
