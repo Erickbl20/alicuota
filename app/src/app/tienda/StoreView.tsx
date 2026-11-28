@@ -12,7 +12,7 @@ import { useToast } from "@/components/Toast";
 import { DEMO_MODE, explorerAddress, explorerTx } from "@/lib/config";
 import { callFunction, db, recentSales, type SaleRow, type StoreRow } from "@/lib/data";
 import { pen, shortKey, sol, symbolic, timeAgo, fromUnits, toUnits } from "@/lib/format";
-import { drawAdvance, fetchAdvance } from "@/lib/program";
+import { drawAdvance, fetchAdvance, fetchPool } from "@/lib/program";
 import { signHint, useTxRunner } from "@/lib/useTx";
 import { PublicKey } from "@solana/web3.js";
 import { available, outstanding, type AdvanceData } from "@/lib/types";
@@ -37,6 +37,7 @@ export default function StoreView() {
   const [freshSale, setFreshSale] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pulse, setPulse] = useState(0);
+  const [poolLiquidity, setPoolLiquidity] = useState<number | null>(null);
   const lastLimit = useRef<number | null>(null);
 
   const [amount, setAmount] = useState("99");
@@ -86,7 +87,11 @@ export default function StoreView() {
   const loadLine = useCallback(async () => {
     if (!store) return;
     try {
-      const a = await fetchAdvance(connection, new PublicKey(store.merchant_pubkey));
+      const [a, pool] = await Promise.all([
+        fetchAdvance(connection, new PublicKey(store.merchant_pubkey)),
+        fetchPool(connection),
+      ]);
+      setPoolLiquidity(pool.vaultBalance);
       if (a && lastLimit.current !== null && a.creditLimit !== lastLimit.current) setPulse((p) => p + 1);
       lastLimit.current = a?.creditLimit ?? null;
       setAdv(a);
@@ -194,7 +199,10 @@ export default function StoreView() {
   }
 
   const m = store?.metrics ?? {};
-  const avail = adv ? available(adv) : 0;
+  // Lo que la linea permite (cupo - deuda) y lo que realmente se puede retirar hoy (limitado por la liquidez del fondo).
+  const lineAvail = adv ? available(adv) : 0;
+  const avail = poolLiquidity === null ? lineAvail : Math.min(lineAvail, poolLiquidity);
+  const limitedByPool = poolLiquidity !== null && poolLiquidity < lineAvail;
   const owed = adv ? outstanding(adv) : 0;
   const paidPct = adv && adv.totalDue > 0 ? Math.min(100, (adv.repaid / adv.totalDue) * 100) : 0;
   const limitPct = adv ? (adv.creditLimit / adv.maxCreditLimit) * 100 : 0;
@@ -238,6 +246,7 @@ export default function StoreView() {
           <p className="mt-1 text-lg text-slate-900 sm:text-xl">
             Recibiste <b>{sol(adv.principal)}</b> · pagaste <b>{sol(adv.repaid)}</b> · debes <b>{sol(owed)}</b> · puedes retirar{" "}
             <b className="text-emerald-700">{sol(avail)}</b>
+            {limitedByPool && <span className="text-sm text-slate-500"> (tu cupo libre es {sol(lineAvail)})</span>}
           </p>
           <p className="mt-1 text-xs text-teal-900/80">
             “Debes” incluye la comisión del 5 % de cada retiro. Cada venta verificada descuenta el {adv.retentionBps / 100}% de su monto de tu deuda.
@@ -263,7 +272,11 @@ export default function StoreView() {
                   {sol(avail)}
                 </p>
                 <p className="text-xs text-slate-500">{symbolic(fromUnits(avail))} (tasa simbólica: 1 SOL = US$ 500)</p>
-                <p className="mt-1 text-xs text-slate-500">Es tu cupo menos lo que debes. Lo que retiras llega como SOL a tu wallet.</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {limitedByPool
+                    ? `Tu línea permite ${sol(lineAvail)} (cupo menos lo que debes), pero el fondo hoy tiene ${sol(poolLiquidity ?? 0)} disponibles: puedes retirar lo menor. Crece cuando entran inversiones o las tiendas pagan.`
+                    : "Es tu cupo menos lo que debes. Lo que retiras llega como SOL a tu wallet."}
+                </p>
                 <div className="mt-5">
                   <div className="flex justify-between text-sm text-slate-600">
                     <span>Cupo: <b className="text-slate-900">{sol(adv.creditLimit)}</b></span>
