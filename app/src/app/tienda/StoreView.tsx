@@ -10,7 +10,7 @@ import { useToast } from "@/components/Toast";
 import { DEMO_MODE, explorerAddress, explorerTx } from "@/lib/config";
 import { callFunction, db, listStores, recentSales, type SaleRow, type StoreRow } from "@/lib/data";
 import { pen, shortKey, sol, symbolic, timeAgo, fromUnits, toUnits } from "@/lib/format";
-import { drawAdvance, fetchAdvance } from "@/lib/program";
+import { drawAdvance, fetchAdvance, txErrorMessage } from "@/lib/program";
 import { PublicKey } from "@solana/web3.js";
 import { available, outstanding, type AdvanceData } from "@/lib/types";
 
@@ -185,7 +185,7 @@ export default function StoreView() {
       toast(`Retiraste ${sol(Number(units))}.`, { signature: sig });
       await loadLine();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Error al retirar", { kind: "error" });
+      toast(txErrorMessage(err, "Error al retirar"), { kind: "error" });
     } finally {
       setDrawBusy(false);
     }

@@ -7,7 +7,7 @@ import { useToast } from "@/components/Toast";
 import { DEMO_MODE, FAUCET_URL, USD_PER_SOL, explorerAddress } from "@/lib/config";
 import { fromUnits, sol, symbolic, toUnits } from "@/lib/format";
 import { mockPool } from "@/lib/mock";
-import { depositShares, fetchPool, sharesBalance, solBalance, withdrawShares } from "@/lib/program";
+import { depositShares, fetchPool, sharesBalance, solBalance, txErrorMessage, withdrawShares } from "@/lib/program";
 import { sharePrice, type PoolData } from "@/lib/types";
 import InvestorStores from "./InvestorStores";
 
@@ -81,7 +81,7 @@ export default function InvestorView() {
     try {
       await fn();
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Error", { kind: "error" });
+      toast(txErrorMessage(err), { kind: "error" });
     } finally {
       setBusy(null);
     }

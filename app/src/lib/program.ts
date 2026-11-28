@@ -29,8 +29,12 @@ const readOnlyWallet: AnchorWallet = {
 };
 
 export function getProgram(connection: Connection, wallet?: AnchorWallet | null) {
+  // Blockhash y simulacion con el mismo nivel de confirmacion: en devnet publico (varios nodos)
+  // evita "Blockhash not found" cuando un nodo aun no vio el blockhash que dio otro.
   const provider = new AnchorProvider(connection, wallet ?? readOnlyWallet, {
     commitment: "confirmed",
+    preflightCommitment: "confirmed",
+    maxRetries: 5,
   });
   return new Program(idl, provider);
 }
@@ -244,3 +248,16 @@ export async function drawAdvance(connection: Connection, wallet: AnchorWallet, 
     .rpc() as Promise<string>;
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+/** Mensaje claro para errores de transaccion (red, rechazo en Phantom o reglas del programa). */
+export function txErrorMessage(err: unknown, fallback = "Error"): string {
+  const msg = err instanceof Error ? err.message : String(err ?? fallback);
+  if (/blockhash not found|block height exceeded|expired/i.test(msg)) {
+    return "La red de devnet no alcanzó a ver la transacción a tiempo. Vuelve a intentarlo y aprueba en Phantom sin demorar.";
+  }
+  if (/user rejected|rejected the request/i.test(msg)) return "Cancelaste la firma en Phantom.";
+  if (/insufficient (funds|lamports)|0x1\b/i.test(msg)) return "No tienes SOL suficiente para el monto más las comisiones.";
+  const anchor = msg.match(/Error Message: ([^.]+)/);
+  if (anchor) return anchor[1];
+  return msg.length > 220 ? `${msg.slice(0, 220)}…` : msg;
+}
