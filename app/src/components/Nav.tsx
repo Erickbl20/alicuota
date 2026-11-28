@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LangSwitch, useLang } from "@/i18n/client";
@@ -35,7 +36,8 @@ export default function Nav() {
         </div>
       )}
       <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-        <Link href="/" className="text-lg font-semibold tracking-tight text-slate-900">
+        <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight text-slate-900">
+          <Image src="/brand/alicuota-mark-64-v2.png" alt="" width={32} height={32} priority className="h-8 w-8" />
           Alícuota
         </Link>
         <div className="flex gap-1 text-sm">

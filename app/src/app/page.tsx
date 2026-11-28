@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { getTr } from "@/i18n/server";
 
@@ -33,7 +34,8 @@ export default async function Home() {
 
   return (
     <div className="space-y-12">
-      <section className="pt-4 sm:pt-10">
+      <section className="grid items-center gap-8 pt-4 sm:pt-10 md:grid-cols-[1fr_auto]">
+        <div>
         <p className="text-sm font-medium text-teal-700">
           {tr("Crédito basado en ventas verificadas", "Credit based on verified sales")}
         </p>
@@ -66,6 +68,15 @@ export default async function Home() {
             {tr("Ver la demo →", "See the demo →")}
           </Link>
         </div>
+        </div>
+        <Image
+          src="/brand/alicuota-logo-v2.png"
+          alt="Alícuota"
+          width={240}
+          height={194}
+          priority
+          className="mx-auto w-40 md:w-60"
+        />
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">
