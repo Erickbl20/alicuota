@@ -14,6 +14,7 @@ const WalletMultiButton = dynamic(
 const LINKS = [
   { href: "/inversor", label: "Inversor" },
   { href: "/tienda", label: "Tienda" },
+  { href: "/tienda/alta", label: "Alta" },
   { href: "/pagos", label: "Pagos" },
 ];
 
@@ -36,7 +37,7 @@ export default function Nav() {
               key={l.href}
               href={l.href}
               className={`rounded-lg px-3 py-1.5 ${
-                path.startsWith(l.href)
+                (l.href === "/tienda" ? path === "/tienda" : path.startsWith(l.href))
                   ? "bg-teal-50 font-medium text-teal-800"
                   : "text-slate-600 hover:bg-slate-100"
               }`}

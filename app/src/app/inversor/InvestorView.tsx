@@ -9,6 +9,7 @@ import { fromUnits, toUnits, usdc } from "@/lib/format";
 import { mockPool } from "@/lib/mock";
 import { fetchPool, fundPool, usdcBalance } from "@/lib/program";
 import type { PoolData } from "@/lib/types";
+import InvestorStores from "./InvestorStores";
 
 export default function InvestorView() {
   const { connection } = useConnection();
@@ -33,7 +34,11 @@ export default function InvestorView() {
 
   useEffect(() => {
     const first = setTimeout(load, 0);
-    return () => clearTimeout(first);
+    const t = setInterval(load, 15_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
   }, [load]);
 
   const value = Number(amount);
@@ -145,6 +150,8 @@ export default function InvestorView() {
           )}
         </Card>
       </div>
+
+      {!DEMO_MODE && <InvestorStores />}
     </>
   );
 }

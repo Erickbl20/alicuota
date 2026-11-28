@@ -3,3 +3,10 @@ project_id = "alicuota"
 # Mercado Pago no envia un JWT de Supabase: la funcion se protege con la firma x-signature.
 [functions.mp-webhook]
 verify_jwt = false
+
+# Se llaman desde el navegador con la anon key (supabase.functions.invoke).
+[functions.onboard-store]
+verify_jwt = true
+
+[functions.simulate-sale]
+verify_jwt = true

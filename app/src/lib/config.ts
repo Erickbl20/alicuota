@@ -25,9 +25,6 @@ export const USDC_MINT = optionalKey(process.env.NEXT_PUBLIC_USDC_MINT);
 /** Llave del admin del fondo: el Pool es el PDA ["pool", admin]. */
 export const POOL_ADMIN = optionalKey(process.env.NEXT_PUBLIC_POOL_ADMIN);
 
-/** Tienda de demo: su linea se muestra (solo lectura) cuando no hay wallet conectada. */
-export const DEMO_MERCHANT = optionalKey(process.env.NEXT_PUBLIC_DEMO_MERCHANT);
-
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 

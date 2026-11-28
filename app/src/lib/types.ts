@@ -27,7 +27,14 @@ export type AdvanceData = {
   status: AdvanceStatus;
 };
 
-export type PaymentStatus = "pending" | "verified" | "duplicate" | "invalid_signature" | "failed";
+export type PaymentStatus =
+  | "pending"
+  | "verified"
+  | "refund"
+  | "chargeback"
+  | "duplicate"
+  | "invalid_signature"
+  | "failed";
 
 export type Payment = {
   id: string;
