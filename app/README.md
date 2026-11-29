@@ -14,8 +14,8 @@ npm run dev
 |---|---|
 | `/` | Inicio y cómo funciona |
 | `/inversor` | Depositar, ver participaciones y retirar con ganancia |
-| `/tienda/alta` | Registrar una tienda (historial simulado + puntaje + línea on-chain) |
-| `/tienda` | Retirar, simular ventas y ataques, ver deuda y cupo |
+| `/tienda` | Tu tienda (solo la de tu wallet): retirar, simular ventas y ataques, deuda, cupo y "Mi actividad" |
+| `/tienda/crear` | Crear tienda: historial simulado + puntaje + línea on-chain (`/tienda/alta` redirige aquí) |
 | `/transparencia` | Auditoría del fondo al lamport, leída de Solana |
 | `/demo` | Tres tiendas de ejemplo en modo lectura |
 | `/faq` | Preguntas frecuentes |

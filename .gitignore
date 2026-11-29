@@ -1,19 +1,53 @@
-.anchor
-.DS_Store
-target
-**/*.rs.bk
-node_modules
-test-ledger
-.yarn
-.surfpool
-
-# Supabase CLI local state
-supabase/.temp
-supabase/.branches
-# env files
+# ---------- Secretos (NUNCA al repo público) ----------
 .env*
 !.env.example
+# Llaves de Solana (keypairs en JSON)
+*-keypair.json
+*keypair*.json
+id.json
+alicuota-*.json
+!app/scripts/devnet.json
+*.pem
+*.key
+# Configuración local de herramientas
+.claude/settings.local.json
+.vercel
 
-# Python
+# ---------- Solana / Anchor / Rust ----------
+.anchor
+target
+**/*.rs.bk
+test-ledger
+.surfpool
+
+# ---------- Node / Next.js ----------
+node_modules
+.next
+out
+build
+*.tsbuildinfo
+next-env.d.ts
+.yarn
+.pnpm-store
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- Supabase CLI ----------
+supabase/.temp
+supabase/.branches
+
+# ---------- Python ----------
 __pycache__/
 *.pyc
+.venv
+venv
+
+# ---------- Sistema / editores ----------
+.DS_Store
+Thumbs.db
+*.swp
+.idea
+*.log
+coverage
